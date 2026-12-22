@@ -1,6 +1,6 @@
 {
-    "name": "example",
-    "short_name": "example",
+    "name": "persian_datetimepickers_example",
+    "short_name": "persian_datetimepickers_example",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,9 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:numberpicker/numberpicker.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../style/style.dart';
 import '../utils/utils.dart';
+import '../widgets/picker_dialog.dart';
 
+/// Shows a numeric 24-hour time picker and returns the picked time, or null
+/// when the user cancels.
+///
+/// Labels are Persian, or English when [isJalali] is false. [initialTime]
+/// defaults to the current time.
 Future<TimeOfDay?> showPersianTimePicker({
   required BuildContext context,
   TimeOfDay? initialTime,
@@ -15,113 +20,33 @@ Future<TimeOfDay?> showPersianTimePicker({
   String? cancelText,
   String? saveText,
 }) async {
-  TimeOfDay? picked;
-  final style = resolvePickerStyle(context, persianDateTimeStyle);
-  final accentTheme = pickerAccentTheme(context, style.color);
+  var selected = initialTime ?? TimeOfDay.now();
 
-  var hour = initialTime?.hour ?? TimeOfDay.now().hour;
-  var minute = initialTime?.minute ?? TimeOfDay.now().minute;
-
-  await showDialog(
+  return showPickerDialog<TimeOfDay>(
     context: context,
-    builder: (context) {
-      return Directionality(
-        textDirection: isJalali ? TextDirection.rtl : TextDirection.ltr,
-        child: AlertDialog(
-          title: Text(
-            titleText ?? (isJalali ? 'انتخاب ساعت' : 'Pick a time'),
-            style: style.headingStyle,
-            textAlign: TextAlign.center,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context, rootNavigator: true).pop();
-              },
-              child: Text(
-                cancelText ?? (isJalali ? 'لغو' : 'Cancel'),
-                style: style.cancelButtonTextStyle,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                picked = TimeOfDay(hour: hour, minute: minute);
-
-                Navigator.of(context, rootNavigator: true).pop();
-              },
-              child: Text(
-                saveText ?? (isJalali ? 'ثبت' : 'Save'),
-                style: style.saveButtonTextStyle,
-              ),
-            ),
-          ],
-          content: StatefulBuilder(
-              builder: (BuildContext context, StateSetter setState) {
-            return Directionality(
-              textDirection: TextDirection.ltr,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          hourLabelText ?? (isJalali ? 'ساعت' : 'Hour'),
-                          style: style.titleStyle,
-                        ),
-                        Theme(
-                          data: accentTheme,
-                          child: NumberPicker(
-                            haptics: true,
-                            infiniteLoop: true,
-                            textStyle: style.numbersStyle,
-                            value: hour,
-                            minValue: 0,
-                            maxValue: 23,
-                            onChanged: (value) => setState(() => hour = value),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.only(top: 26),
-                    child: Text(
-                      ':',
-                      style: style.numbersStyle,
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          minuteLabelText ?? (isJalali ? 'دقیقه' : 'Minute'),
-                          style: style.titleStyle,
-                        ),
-                        Theme(
-                          data: accentTheme,
-                          child: NumberPicker(
-                            value: minute,
-                            textStyle: style.numbersStyle,
-                            minValue: 0,
-                            maxValue: 59,
-                            onChanged: (value) =>
-                                setState(() => minute = value),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ),
-      );
-    },
+    textDirection: isJalali ? TextDirection.rtl : TextDirection.ltr,
+    style: resolvePickerStyle(context, persianDateTimeStyle),
+    titleText: titleText ?? (isJalali ? 'انتخاب ساعت' : 'Pick a time'),
+    cancelText: cancelText ?? (isJalali ? 'لغو' : 'Cancel'),
+    saveText: saveText ?? (isJalali ? 'ثبت' : 'Save'),
+    separator: ':',
+    columns: () => [
+      PickerColumn(
+        label: hourLabelText ?? (isJalali ? 'ساعت' : 'Hour'),
+        value: selected.hour,
+        minValue: 0,
+        maxValue: 23,
+        loop: true,
+        onChanged: (value) => selected = selected.replacing(hour: value),
+      ),
+      PickerColumn(
+        label: minuteLabelText ?? (isJalali ? 'دقیقه' : 'Minute'),
+        value: selected.minute,
+        minValue: 0,
+        maxValue: 59,
+        onChanged: (value) => selected = selected.replacing(minute: value),
+      ),
+    ],
+    onSave: () => selected,
   );
-
-  return picked;
 }

@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// Colors and text styles of the picker dialogs.
+///
+/// A text style without a color follows the app theme, so it stays readable in
+/// light and dark mode.
 class PersianDateTimeStyle {
   /// The accent color used by the number pickers.
   ///
-  /// By default, dialogs use the app secondary color.
+  /// Dialogs opened without a style use the app secondary color.
   ///
   /// Set the secondary color like this:
   /// ```dart
@@ -33,39 +37,31 @@ class PersianDateTimeStyle {
   /// The cancel button text style.
   final TextStyle cancelButtonTextStyle;
 
-  /// The save button text style.
+  /// The save button text style. Without a color, it uses [color].
   TextStyle saveButtonTextStyle;
 
+  /// Creates a style. Everything left out keeps its default.
   PersianDateTimeStyle({
     this.color = Colors.blue,
     this.headingStyle = const TextStyle(
-      color: Colors.black,
       fontSize: 22,
       fontWeight: FontWeight.bold,
     ),
     this.titleStyle = const TextStyle(
-      color: Colors.black,
       fontSize: 18,
       fontWeight: FontWeight.bold,
     ),
-    this.numbersStyle = const TextStyle(
-      color: Colors.black,
-      fontSize: 16,
-    ),
-    this.saveButtonTextStyle = const TextStyle(
-      color: Colors.black,
-      fontSize: 16,
-    ),
-    this.cancelButtonTextStyle = const TextStyle(
-      color: Colors.black,
-      fontSize: 16,
-    ),
+    this.numbersStyle = const TextStyle(fontSize: 16),
+    this.saveButtonTextStyle = const TextStyle(fontSize: 16),
+    this.cancelButtonTextStyle = const TextStyle(fontSize: 16),
   });
 
+  /// Changes only the color of [saveButtonTextStyle].
   set saveButtonTextColor(Color color) {
     saveButtonTextStyle = saveButtonTextStyle.copyWith(color: color);
   }
 
+  /// Returns a copy with the given fields replaced.
   PersianDateTimeStyle copyWith({
     Color? color,
     TextStyle? headingStyle,

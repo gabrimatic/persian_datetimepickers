@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:persian_datetimepickers/persian_datetimepickers.dart';
 
 void main() {
@@ -9,9 +9,7 @@ void main() {
       debugShowCheckedModeBanner: false,
       home: const PersianDatePickersExample(),
       theme: themeData.copyWith(
-        colorScheme: themeData.colorScheme.copyWith(
-          secondary: Colors.purple,
-        ),
+        colorScheme: themeData.colorScheme.copyWith(secondary: Colors.purple),
       ),
     ),
   );
@@ -55,9 +53,7 @@ class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
           Card(
             child: ListTile(
               title: const Text('Pick a Jalali date'),
-              subtitle: Text(
-                _pickedDate?.toFancyString() ?? 'No date picked',
-              ),
+              subtitle: Text(_pickedDate?.toFancyString() ?? 'No date picked'),
               onTap: () async {
                 final date = await showPersianDatePicker(
                   context: context,

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:persian_datetimepickers/persian_datetimepickers.dart';
 
 void main() {
-  testWidgets('time picker accepts midnight as an initial value',
-      (tester) async {
+  testWidgets('time picker accepts midnight as an initial value', (
+    tester,
+  ) async {
     TimeOfDay? picked;
 
     await tester.pumpWidget(
@@ -32,8 +33,9 @@ void main() {
     expect(picked, const TimeOfDay(hour: 0, minute: 5));
   });
 
-  testWidgets('date picker returns Gregorian leap day inside range',
-      (tester) async {
+  testWidgets('date picker returns Gregorian leap day inside range', (
+    tester,
+  ) async {
     DateTime? picked;
 
     await tester.pumpWidget(
@@ -123,10 +125,8 @@ void main() {
         theme: theme,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showPersianDatePicker(
-              context: context,
-              isJalali: false,
-            ),
+            onPressed: () =>
+                showPersianDatePicker(context: context, isJalali: false),
             child: const Text('Open'),
           ),
         ),

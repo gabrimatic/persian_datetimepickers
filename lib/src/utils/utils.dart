@@ -1,40 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../style/style.dart';
 
-/// Returns [style], or a default style that follows the ambient theme.
+/// Fills in what [style] leaves open from the ambient theme.
 ///
-/// The default uses the theme's secondary color as the accent and the
-/// theme's on-surface color for text, so dialogs stay readable in dark mode.
+/// Without a [style], the accent is the theme's secondary color. Text styles
+/// without a color use the theme's on-surface color, and the save button uses
+/// the accent, so dialogs stay readable in light and dark mode.
 PersianDateTimeStyle resolvePickerStyle(
   BuildContext context,
   PersianDateTimeStyle? style,
 ) {
-  if (style != null) return style;
-
   final colorScheme = Theme.of(context).colorScheme;
-  final defaults = PersianDateTimeStyle();
-  TextStyle onSurface(TextStyle textStyle) =>
-      textStyle.copyWith(color: colorScheme.onSurface);
+  final base = style ?? PersianDateTimeStyle(color: colorScheme.secondary);
 
-  return defaults.copyWith(
-    color: colorScheme.secondary,
-    headingStyle: onSurface(defaults.headingStyle),
-    titleStyle: onSurface(defaults.titleStyle),
-    numbersStyle: onSurface(defaults.numbersStyle),
-    cancelButtonTextStyle: onSurface(defaults.cancelButtonTextStyle),
-    saveButtonTextStyle: defaults.saveButtonTextStyle.copyWith(
-      color: colorScheme.secondary,
+  TextStyle withColor(TextStyle textStyle, Color color) =>
+      textStyle.color == null && textStyle.foreground == null
+      ? textStyle.copyWith(color: color)
+      : textStyle;
+
+  return base.copyWith(
+    headingStyle: withColor(base.headingStyle, colorScheme.onSurface),
+    titleStyle: withColor(base.titleStyle, colorScheme.onSurface),
+    numbersStyle: withColor(base.numbersStyle, colorScheme.onSurface),
+    cancelButtonTextStyle: withColor(
+      base.cancelButtonTextStyle,
+      colorScheme.onSurface,
     ),
-  );
-}
-
-/// The ambient theme with [color] as the secondary color.
-///
-/// `NumberPicker` paints the selected value with `colorScheme.secondary`.
-ThemeData pickerAccentTheme(BuildContext context, Color color) {
-  final theme = Theme.of(context);
-  return theme.copyWith(
-    colorScheme: theme.colorScheme.copyWith(secondary: color),
+    saveButtonTextStyle: withColor(base.saveButtonTextStyle, base.color),
   );
 }

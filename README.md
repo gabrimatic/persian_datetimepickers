@@ -23,16 +23,19 @@ The package returns normal Flutter values: `DateTime`, milliseconds since epoch,
 | Gregorian date picker | Same dialog shape with English labels and Gregorian date output. |
 | Time picker | 24-hour picker with valid `00:00` through `23:59` support. |
 | Range control | `firstDate` and `lastDate` clamp the selectable year, month, and day values. |
-| Styling | `PersianDateTimeStyle` controls accent color and text styles. |
+| Styling | `PersianDateTimeStyle` controls accent color and text styles, in light and dark mode. |
+| Input | Swipe, mouse drag, scroll wheel, tap, arrow keys, and screen readers. |
 | Formatting helpers | `toPersianDate()`, `toFancyString()`, and `TimeOfDay.toFancyString()`. |
 
 ## Quick Start
 
-Requirements: **Flutter >= 3.10** and **Dart >= 3.0**.
+Requirements: **Flutter >= 3.44** and **Dart >= 3.12**.
+
+Version 2 is for apps on [`material_ui`](https://pub.dev/packages/material_ui), the Material library that new Flutter projects use. If your app still imports `package:flutter/material.dart`, stay on `^1.1.2` until you migrate.
 
 ```yaml
 dependencies:
-  persian_datetimepickers: ^1.1.2
+  persian_datetimepickers: ^2.0.0
 ```
 
 ```dart
@@ -111,7 +114,7 @@ The time picker accepts the same `titleText`, `cancelText`, and `saveText` param
 
 ## Styling
 
-Set the accent color and text styles with `PersianDateTimeStyle`:
+Set the accent color and text styles with `PersianDateTimeStyle`. A text style without a color follows your app theme:
 
 ```dart
 await showPersianDatePicker(
@@ -124,6 +127,13 @@ await showPersianDatePicker(
   ),
 );
 ```
+
+## Migrating From 1.x
+
+1. Move your app to `material_ui`: `dart fix --apply --code=migrate_design_widgets`.
+2. Set `persian_datetimepickers: ^2.0.0`.
+
+The functions and parameters are the same. `TimeOfDay` now comes from `material_ui`, and styles you pass without a text color follow the theme instead of being black.
 
 ## Development
 

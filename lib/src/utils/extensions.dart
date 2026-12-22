@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 /// Date formatting helpers.
@@ -16,15 +16,16 @@ extension PersianTimeDatePickersDateTimeExtension on DateTime {
   /// Example: شنبه، ۱۶ بهمن ۱۴۰۰
   String toFancyString({bool isJalali = true}) {
     if (isJalali) {
-      final formated = Jalali.fromDateTime(this).formatter;
-      return '${formated.wN}، ${formated.d} ${formated.mN} ${formated.yyyy}';
+      final date = Jalali.fromDateTime(this).formatter;
+      return '${date.wN}، ${date.d} ${date.mN} ${date.yyyy}';
     } else {
-      final formated = Gregorian.fromDateTime(this).formatter;
-      return '${formated.wN}, ${formated.d} ${formated.mN} ${formated.yyyy}';
+      final date = Gregorian.fromDateTime(this).formatter;
+      return '${date.wN}, ${date.d} ${date.mN} ${date.yyyy}';
     }
   }
 }
 
+/// Time formatting helpers.
 extension PersianTimeDatePickersTimeOfDayExtension on TimeOfDay {
   /// Converts the TimeOfDay to an `HH:mm` string.
   ///
@@ -34,13 +35,12 @@ extension PersianTimeDatePickersTimeOfDayExtension on TimeOfDay {
   }
 }
 
+/// Number formatting helpers.
 extension PersianTimeDatePickersStringExtension on String {
   /// Adds a leading zero when the string has one character.
   ///
-  /// Example: 1:5  ==>  01:05
+  /// Example: '5' becomes '05'.
   String get addExtraZero {
-    String text = this;
-    if (text.length == 1) text = '0$text';
-    return text;
+    return length == 1 ? '0$this' : this;
   }
 }
