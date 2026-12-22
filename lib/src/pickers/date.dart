@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../style/style.dart';
-import '../utils/utils.dart';
 import '../widgets/picker_dialog.dart';
 
 /// Shows a numeric date picker and returns the picked date in milliseconds
@@ -22,6 +21,10 @@ Future<int?> showPersianDatePickerTimestamp({
   String? dayLabelText,
   String? cancelText,
   String? saveText,
+  bool persianDigits = false,
+  String Function(DateTime date)? previewText,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
 }) async {
   final picked = await showPersianDatePicker(
     context: context,
@@ -36,6 +39,10 @@ Future<int?> showPersianDatePickerTimestamp({
     dayLabelText: dayLabelText,
     cancelText: cancelText,
     saveText: saveText,
+    persianDigits: persianDigits,
+    previewText: previewText,
+    barrierDismissible: barrierDismissible,
+    useRootNavigator: useRootNavigator,
   );
 
   return picked?.millisecondsSinceEpoch;
@@ -51,7 +58,14 @@ Future<int?> showPersianDatePickerTimestamp({
 /// [initialDate] defaults to today and is moved into the range from
 /// [firstDate] to [lastDate], both inclusive. Without them the range is 1300 to
 /// 1500 in Jalali and 1900 to 2100 in Gregorian. Throws an [ArgumentError] when
-/// [firstDate] is after [lastDate].
+/// [firstDate] is after [lastDate]. Only the year, month and day of these
+/// dates count.
+///
+/// [persianDigits] shows ۱۴۰۳ instead of 1403. [previewText] adds a line below
+/// the wheels that follows the selection, for example the month name and
+/// weekday: `previewText: (date) => date.toFancyString()`.
+///
+/// [barrierDismissible] and [useRootNavigator] work as in [showDialog].
 Future<DateTime?> showPersianDatePicker({
   required BuildContext context,
   DateTime? initialDate,
@@ -65,6 +79,10 @@ Future<DateTime?> showPersianDatePicker({
   String? dayLabelText,
   String? cancelText,
   String? saveText,
+  bool persianDigits = false,
+  String Function(DateTime date)? previewText,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
 }) async {
   final range = _DatePickerRange.fromDates(
     isJalali: isJalali,
@@ -87,18 +105,23 @@ Future<DateTime?> showPersianDatePicker({
   return showPickerDialog<DateTime>(
     context: context,
     textDirection: isJalali ? TextDirection.rtl : TextDirection.ltr,
-    style: resolvePickerStyle(context, persianDateTimeStyle),
+    style: persianDateTimeStyle,
     titleText: titleText ?? (isJalali ? 'انتخاب تاریخ' : 'Pick a date'),
     cancelText: cancelText ?? (isJalali ? 'لغو' : 'Cancel'),
     saveText: saveText ?? (isJalali ? 'ثبت' : 'Save'),
     separator: '/',
+    persianDigits: persianDigits,
+    barrierDismissible: barrierDismissible,
+    useRootNavigator: useRootNavigator,
+    previewText: previewText,
     columns: () => [
       PickerColumn(
         label: yearLabelText ?? (isJalali ? 'سال' : 'Year'),
         value: selected.year,
         minValue: range.first.year,
         maxValue: range.last.year,
-        loop: true,
+        loop: false,
+        flex: 4,
         onChanged: (value) => select(wanted.copyWith(year: value)),
       ),
       PickerColumn(
@@ -106,6 +129,7 @@ Future<DateTime?> showPersianDatePicker({
         value: selected.month,
         minValue: range.minMonth(selected.year),
         maxValue: range.maxMonth(selected.year),
+        flex: 3,
         onChanged: (value) =>
             select(_CalendarDate(selected.year, value, wanted.day)),
       ),
@@ -114,10 +138,11 @@ Future<DateTime?> showPersianDatePicker({
         value: selected.day,
         minValue: range.minDay(selected.year, selected.month),
         maxValue: range.maxDay(selected.year, selected.month),
+        flex: 3,
         onChanged: (value) => select(selected.copyWith(day: value)),
       ),
     ],
-    onSave: () => isJalali
+    selected: () => isJalali
         ? Jalali(selected.year, selected.month, selected.day).toDateTime()
         : DateTime(selected.year, selected.month, selected.day),
   );
@@ -127,13 +152,17 @@ class _CalendarDate implements Comparable<_CalendarDate> {
   const _CalendarDate(this.year, this.month, this.day);
 
   factory _CalendarDate.fromDateTime(DateTime date, {required bool isJalali}) {
-    if (isJalali) {
-      final jalali = Jalali.fromDateTime(date);
-      return _CalendarDate(jalali.year, jalali.month, jalali.day);
-    }
+    if (!isJalali) return _CalendarDate(date.year, date.month, date.day);
 
-    final gregorian = Gregorian.fromDateTime(date);
-    return _CalendarDate(gregorian.year, gregorian.month, gregorian.day);
+    // Dates like DateTime(9999) are a common way to say "no limit", but the
+    // Jalali calendar can only be computed for a part of them.
+    final day = DateTime.utc(date.year, date.month, date.day);
+    final jalali = day.isBefore(Jalali.min.toUtcDateTime())
+        ? Jalali.min
+        : day.isAfter(Jalali.max.toUtcDateTime())
+        ? Jalali.max
+        : Jalali.fromDateTime(date);
+    return _CalendarDate(jalali.year, jalali.month, jalali.day);
   }
 
   final int year;

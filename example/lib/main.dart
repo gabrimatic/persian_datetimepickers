@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:persian_datetimepickers/persian_datetimepickers.dart';
 
-void main() {
-  final themeData = ThemeData();
+void main() => runApp(const ExampleApp());
 
-  runApp(
-    MaterialApp(
+class ExampleApp extends StatelessWidget {
+  const ExampleApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const PersianDatePickersExample(),
-      theme: themeData.copyWith(
-        colorScheme: themeData.colorScheme.copyWith(secondary: Colors.purple),
+      theme: ThemeData(colorSchemeSeed: Colors.purple),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.purple,
+        brightness: Brightness.dark,
       ),
-    ),
-  );
+      home: const PersianDatePickersExample(),
+    );
+  }
 }
 
 class PersianDatePickersExample extends StatefulWidget {
@@ -24,8 +29,39 @@ class PersianDatePickersExample extends StatefulWidget {
 }
 
 class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
-  TimeOfDay? _pickedTime;
-  DateTime? _pickedDate;
+  DateTime? _date;
+  TimeOfDay? _time;
+
+  Future<void> _pickJalaliDate() async {
+    final date = await showPersianDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035, 12, 31),
+      persianDigits: true,
+      previewText: (date) => date.toFancyString(persianDigits: true),
+    );
+    if (date != null) setState(() => _date = date);
+  }
+
+  Future<void> _pickGregorianDate() async {
+    final date = await showPersianDatePicker(
+      context: context,
+      initialDate: _date,
+      isJalali: false,
+      persianDateTimeStyle: PersianDateTimeStyle(color: Colors.orange),
+    );
+    if (date != null) setState(() => _date = date);
+  }
+
+  Future<void> _pickTime() async {
+    final time = await showPersianTimePicker(
+      context: context,
+      initialTime: _time,
+      persianDigits: true,
+    );
+    if (time != null) setState(() => _time = time);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,39 +69,32 @@ class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
       appBar: AppBar(title: const Text('Persian datetime pickers')),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: <Widget>[
+        children: [
           Card(
             child: ListTile(
-              title: const Text('Pick a time'),
-              subtitle: Text(_pickedTime?.toFancyString() ?? 'No time picked'),
-              onTap: () async {
-                final time = await showPersianTimePicker(
-                  context: context,
-                  initialTime: _pickedTime,
-                );
-
-                if (time != null) {
-                  setState(() => _pickedTime = time);
-                }
-              },
+              title: const Text('Pick a Jalali date'),
+              subtitle: Text(
+                _date?.toFancyString(persianDigits: true) ?? 'No date picked',
+              ),
+              onTap: _pickJalaliDate,
             ),
           ),
           Card(
             child: ListTile(
-              title: const Text('Pick a Jalali date'),
-              subtitle: Text(_pickedDate?.toFancyString() ?? 'No date picked'),
-              onTap: () async {
-                final date = await showPersianDatePicker(
-                  context: context,
-                  initialDate: _pickedDate,
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(2035, 12, 31),
-                );
-
-                if (date != null) {
-                  setState(() => _pickedDate = date);
-                }
-              },
+              title: const Text('Pick a Gregorian date'),
+              subtitle: Text(
+                _date?.toFancyString(isJalali: false) ?? 'No date picked',
+              ),
+              onTap: _pickGregorianDate,
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text('Pick a time'),
+              subtitle: Text(
+                _time?.toFancyString(persianDigits: true) ?? 'No time picked',
+              ),
+              onTap: _pickTime,
             ),
           ),
         ],

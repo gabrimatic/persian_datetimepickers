@@ -1,13 +1,32 @@
 ## 2.0.0
 
-- **Breaking:** the pickers now use `package:material_ui`, the Material library of current Flutter. In apps on `material_ui`, 1.x failed with "No MaterialLocalizations found". `TimeOfDay` comes from `material_ui` too. Apps on `package:flutter/material.dart` can stay on 1.1.2.
-- **Breaking:** requires Flutter 3.44 and Dart 3.12.
-- Replace the unmaintained `numberpicker` dependency with a built-in wheel.
-- The wheels can be dragged with a mouse, tapped, moved with the arrow keys, and used with a screen reader.
-- Keep the picked day when scrolling past a shorter month: January 31 comes back as March 31, not March 28.
-- `PersianDateTimeStyle` text styles without a color now follow the theme instead of being black, so a custom accent color stays readable in dark mode. The save button uses the accent color by default.
-- Fix the dialog overflowing on short screens, such as a phone in landscape, and with large text.
-- Rebuild the example app on the current Flutter project template.
+Breaking:
+
+- The pickers use `package:material_ui`, the Material library of current Flutter, and need Flutter 3.44 and Dart 3.12. In apps on `material_ui`, 1.x failed with "No MaterialLocalizations found". `TimeOfDay` comes from `material_ui` too.
+- Month, day, hour and minute now continue at the other end, so December is one step from January. The year stops at the ends of its range.
+- `PersianDateTimeStyle` text styles without a color follow the theme instead of being black, so a custom accent color stays readable in dark mode. The save button uses the accent color by default.
+
+New:
+
+- `persianDigits` shows ۱۴۰۳ instead of 1403, in the pickers and in `toPersianDate` and `toFancyString`.
+- `previewText` adds a line that follows the selection, for example the weekday and month name.
+- `barrierDismissible` and `useRootNavigator`.
+- The pickers also open in apps without a `MaterialApp`, such as a `CupertinoApp`.
+- The wheels can be dragged with a mouse, tapped, and used with a screen reader. With a keyboard, use the arrow, Page Up, Page Down, Home and End keys, or type the number in Latin, Persian or Arabic digits.
+
+Fixed:
+
+- Dates such as `DateTime(9999)` for `firstDate` or `lastDate` threw a `DateException`.
+- The picked day is kept when you scroll past a shorter month: January 31 comes back as March 31, not March 28.
+- A double tap on a button could close the page below the dialog.
+- An open picker kept its old colors when the app switched between light and dark.
+- The dialog overflowed on short screens, such as a phone in landscape, and with large text.
+- One notch of a mouse wheel moves one number.
+
+Also:
+
+- Replaced the unmaintained `numberpicker` dependency with a built-in wheel.
+- Rebuilt the example app on the current Flutter project template.
 
 ## 1.1.2
 

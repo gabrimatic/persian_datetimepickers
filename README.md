@@ -24,14 +24,16 @@ The package returns normal Flutter values: `DateTime`, milliseconds since epoch,
 | Time picker | 24-hour picker with valid `00:00` through `23:59` support. |
 | Range control | `firstDate` and `lastDate` clamp the selectable year, month, and day values. |
 | Styling | `PersianDateTimeStyle` controls accent color and text styles, in light and dark mode. |
-| Input | Swipe, mouse drag, scroll wheel, tap, arrow keys, and screen readers. |
+| Input | Swipe, tap, mouse drag, scroll wheel, keyboard, and screen readers. |
+| Persian digits | `persianDigits: true` shows ۱۴۰۳ instead of 1403. |
+| Preview line | `previewText` shows the weekday and month name while you scroll. |
 | Formatting helpers | `toPersianDate()`, `toFancyString()`, and `TimeOfDay.toFancyString()`. |
 
 ## Quick Start
 
 Requirements: **Flutter >= 3.44** and **Dart >= 3.12**.
 
-Version 2 is for apps on [`material_ui`](https://pub.dev/packages/material_ui), the Material library that new Flutter projects use. If your app still imports `package:flutter/material.dart`, stay on `^1.1.2` until you migrate.
+Version 2 is for apps on [`material_ui`](https://pub.dev/packages/material_ui), the Material library that new Flutter projects use. If your app still imports `package:flutter/material.dart`, use `^1.1.2` until you migrate.
 
 ```yaml
 dependencies:
@@ -68,6 +70,18 @@ final date = await showPersianDatePicker(
   initialDate: DateTime(2024, 2, 29),
 );
 ```
+
+Show Persian digits, and the weekday and month name of the selection:
+
+```dart
+final date = await showPersianDatePicker(
+  context: context,
+  persianDigits: true,
+  previewText: (date) => date.toFancyString(persianDigits: true),
+);
+```
+
+`firstDate` and `lastDate` are inclusive and count by day. The result is always a local `DateTime` at the start of the picked day.
 
 Use the timestamp helper when storage needs milliseconds:
 
@@ -112,6 +126,10 @@ await showPersianDatePicker(
 
 The time picker accepts the same `titleText`, `cancelText`, and `saveText` parameters, plus `hourLabelText` and `minuteLabelText`.
 
+## Keyboard
+
+On web and desktop, focus a wheel and use the arrow keys, Page Up and Page Down for ten steps, Home and End, or type the number. Latin, Persian and Arabic digits work.
+
 ## Styling
 
 Set the accent color and text styles with `PersianDateTimeStyle`. A text style without a color follows your app theme:
@@ -133,7 +151,7 @@ await showPersianDatePicker(
 1. Move your app to `material_ui`: `dart fix --apply --code=migrate_design_widgets`.
 2. Set `persian_datetimepickers: ^2.0.0`.
 
-The functions and parameters are the same. `TimeOfDay` now comes from `material_ui`, and styles you pass without a text color follow the theme instead of being black.
+All functions and parameters of 1.x are still there. `TimeOfDay` now comes from `material_ui`, and styles you pass without a text color follow the theme instead of being black.
 
 ## Development
 
