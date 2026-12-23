@@ -1,7 +1,8 @@
-/// Numeric Persian (Jalali) and Gregorian date and time pickers.
+/// Persian (Jalali) and Gregorian date and time pickers.
 library;
 
-export 'package:persian_datetimepickers/src/pickers/date.dart';
-export 'package:persian_datetimepickers/src/pickers/time.dart';
-export 'package:persian_datetimepickers/src/style/style.dart';
-export 'package:persian_datetimepickers/src/utils/extensions.dart';
+export 'src/pickers/date.dart';
+export 'src/pickers/time.dart';
+export 'src/style/style.dart' show PersianDateTimeStyle;
+export 'src/utils/extensions.dart';
+export 'src/utils/names.dart' show MonthNames;

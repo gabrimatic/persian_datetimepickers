@@ -1,8 +1,10 @@
-/// Replaces the digits 0 to 9 in [text] with Persian ones.
-String toPersianDigits(String text) => text.replaceAllMapped(
-  RegExp('[0-9]'),
-  (match) => String.fromCharCode(match[0]!.codeUnitAt(0) - 0x30 + 0x06f0),
-);
+/// Returns [text] with Persian digits when [persian] is true.
+String formatDigits(String text, {required bool persian}) => persian
+    ? text.replaceAllMapped(
+        RegExp('[0-9]'),
+        (match) => String.fromCharCode(match[0]!.codeUnitAt(0) - 0x30 + 0x06f0),
+      )
+    : text;
 
 /// The value of a typed Latin, Persian or Arabic digit, or null.
 int? digitValue(String? character) {

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import 'digits.dart';
+import 'names.dart';
 
 /// Date formatting helpers.
 extension PersianTimeDatePickersDateTimeExtension on DateTime {
@@ -11,7 +12,7 @@ extension PersianTimeDatePickersDateTimeExtension on DateTime {
     final date = Jalali.fromDateTime(this);
     final text =
         '${date.year}/${'${date.month}'.addExtraZero}/${'${date.day}'.addExtraZero}';
-    return persianDigits ? toPersianDigits(text) : text;
+    return formatDigits(text, persian: persianDigits);
   }
 
   /// Converts the DateTime to a readable date string.
@@ -21,13 +22,15 @@ extension PersianTimeDatePickersDateTimeExtension on DateTime {
   String toFancyString({bool isJalali = true, bool persianDigits = false}) {
     final String text;
     if (isJalali) {
-      final date = Jalali.fromDateTime(this).formatter;
-      text = '${date.wN}، ${date.d} ${date.mN} ${date.yyyy}';
+      final date = Jalali.fromDateTime(this);
+      text =
+          '${persianWeekdays[date.weekDay - 1]}، ${date.day} '
+          '${MonthNames.jalali[date.month - 1]} ${date.year}';
     } else {
       final date = Gregorian.fromDateTime(this).formatter;
       text = '${date.wN}, ${date.d} ${date.mN} ${date.yyyy}';
     }
-    return persianDigits ? toPersianDigits(text) : text;
+    return formatDigits(text, persian: persianDigits);
   }
 }
 
@@ -37,7 +40,7 @@ extension PersianTimeDatePickersTimeOfDayExtension on TimeOfDay {
   /// with [persianDigits].
   String toFancyString({bool persianDigits = false}) {
     final text = '${'$hour'.addExtraZero}:${'$minute'.addExtraZero}';
-    return persianDigits ? toPersianDigits(text) : text;
+    return formatDigits(text, persian: persianDigits);
   }
 }
 

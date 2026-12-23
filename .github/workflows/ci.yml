@@ -6,13 +6,13 @@ on:
     paths-ignore:
       - '**.md'
       - 'LICENSE'
-      - 'example/*.png'
+      - 'assets/**'
       - '.vscode/**'
   pull_request:
     paths-ignore:
       - '**.md'
       - 'LICENSE'
-      - 'example/*.png'
+      - 'assets/**'
       - '.vscode/**'
   workflow_dispatch:
 

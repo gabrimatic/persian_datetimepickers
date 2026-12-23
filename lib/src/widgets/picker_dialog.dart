@@ -1,38 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../style/style.dart';
-import '../utils/digits.dart';
-import '../utils/utils.dart';
-import 'number_wheel.dart';
 
-/// One labelled wheel of a picker dialog.
-class PickerColumn {
-  const PickerColumn({
-    required this.label,
-    required this.value,
-    required this.minValue,
-    required this.maxValue,
-    required this.onChanged,
-    this.loop = true,
-    this.flex = 1,
-  });
-
-  final String label;
-  final int value;
-  final int minValue;
-  final int maxValue;
-  final ValueChanged<int> onChanged;
-  final bool loop;
-
-  /// The share of the width, so four digits get more room than two.
-  final int flex;
-}
+/// Builds the picker inside the dialog.
+typedef PickerBuilder<T> =
+    Widget Function(ValueChanged<T> onChanged, VoidCallback onSubmitted);
 
 /// Shows the dialog shared by the date and time pickers.
 ///
-/// [columns], [selected] and [previewText] are read again after every change,
-/// because one value can move the range of another. The dialog returns
-/// [selected], or null when the user cancels.
+/// It returns the last value [builder]'s picker reported, [initialValue] when
+/// there was none, or null when the person cancels.
 Future<T?> showPickerDialog<T extends Object>({
   required BuildContext context,
   required TextDirection textDirection,
@@ -40,12 +17,11 @@ Future<T?> showPickerDialog<T extends Object>({
   required String titleText,
   required String cancelText,
   required String saveText,
-  required String separator,
-  required bool persianDigits,
+  required T initialValue,
+  required PickerBuilder<T> builder,
   required bool barrierDismissible,
   required bool useRootNavigator,
-  required List<PickerColumn> Function() columns,
-  required T Function() selected,
+  required RouteSettings? routeSettings,
   String Function(T value)? previewText,
 }) {
   final dialog = _PickerDialog<T>(
@@ -54,11 +30,8 @@ Future<T?> showPickerDialog<T extends Object>({
     titleText: titleText,
     cancelText: cancelText,
     saveText: saveText,
-    separator: separator,
-    formatNumber: (value) =>
-        persianDigits ? toPersianDigits('$value') : '$value',
-    columns: columns,
-    selected: selected,
+    initialValue: initialValue,
+    builder: builder,
     previewText: previewText,
   );
 
@@ -68,23 +41,30 @@ Future<T?> showPickerDialog<T extends Object>({
       context: context,
       barrierDismissible: barrierDismissible,
       useRootNavigator: useRootNavigator,
+      routeSettings: routeSettings,
       builder: (context) => dialog,
     );
   }
 
   // The app is not a MaterialApp, for example a CupertinoApp, so the dialog
-  // brings the Material pieces it needs.
+  // brings the Material pieces it needs and keeps the font of the app.
+  final font = DefaultTextStyle.of(context).style;
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: cancelText,
     barrierColor: Colors.black54,
     useRootNavigator: useRootNavigator,
+    routeSettings: routeSettings,
     pageBuilder: (context, _, _) => Localizations.override(
       context: context,
       delegates: const [DefaultMaterialLocalizations.delegate],
       child: Theme(
-        data: ThemeData(brightness: MediaQuery.platformBrightnessOf(context)),
+        data: ThemeData(
+          brightness: MediaQuery.platformBrightnessOf(context),
+          fontFamily: font.fontFamily,
+          fontFamilyFallback: font.fontFamilyFallback,
+        ),
         child: SafeArea(child: dialog),
       ),
     ),
@@ -100,10 +80,8 @@ class _PickerDialog<T extends Object> extends StatefulWidget {
     required this.titleText,
     required this.cancelText,
     required this.saveText,
-    required this.separator,
-    required this.formatNumber,
-    required this.columns,
-    required this.selected,
+    required this.initialValue,
+    required this.builder,
     required this.previewText,
   });
 
@@ -112,10 +90,8 @@ class _PickerDialog<T extends Object> extends StatefulWidget {
   final String titleText;
   final String cancelText;
   final String saveText;
-  final String separator;
-  final String Function(int value) formatNumber;
-  final List<PickerColumn> Function() columns;
-  final T Function() selected;
+  final T initialValue;
+  final PickerBuilder<T> builder;
   final String Function(T value)? previewText;
 
   @override
@@ -123,12 +99,16 @@ class _PickerDialog<T extends Object> extends StatefulWidget {
 }
 
 class _PickerDialogState<T extends Object> extends State<_PickerDialog<T>> {
+  late T _value = widget.initialValue;
+
   void _close([T? result]) {
     // A second tap while the dialog closes would pop the page below it.
     if (ModalRoute.of(context)?.isCurrent ?? true) {
       Navigator.of(context).pop(result);
     }
   }
+
+  void _save() => _close(_value);
 
   @override
   Widget build(BuildContext context) {
@@ -140,28 +120,28 @@ class _PickerDialogState<T extends Object> extends State<_PickerDialog<T>> {
     return Directionality(
       textDirection: widget.textDirection,
       child: AlertDialog(
-        // Keeps the dialog usable on short screens, such as a phone in
-        // landscape.
+        semanticLabel: widget.titleText,
+        // Keeps everything reachable on very small screens with large text.
         scrollable: true,
-        title: Text(
-          widget.titleText,
-          style: style.headingStyle,
-          textAlign: TextAlign.center,
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Text(
+            widget.titleText,
+            style: style.headingStyle,
+            textAlign: TextAlign.center,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildWheels(context, style),
+            widget.builder((value) => setState(() => _value = value), _save),
             if (previewText != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    previewText(widget.selected()),
-                    style: style.numbersStyle,
-                    textAlign: TextAlign.center,
-                  ),
+                child: Text(
+                  previewText(_value),
+                  style: style.numbersStyle,
+                  textAlign: TextAlign.center,
                 ),
               ),
           ],
@@ -172,70 +152,9 @@ class _PickerDialogState<T extends Object> extends State<_PickerDialog<T>> {
             child: Text(widget.cancelText, style: style.cancelButtonTextStyle),
           ),
           TextButton(
-            onPressed: () => _close(widget.selected()),
+            onPressed: _save,
             child: Text(widget.saveText, style: style.saveButtonTextStyle),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWheels(BuildContext context, PersianDateTimeStyle style) {
-    final itemExtent = NumberWheel.itemExtentOf(context);
-    final selectedTextStyle =
-        (Theme.of(context).textTheme.headlineSmall ?? const TextStyle())
-            .copyWith(color: style.color);
-
-    // Dates and times read from left to right in Persian too.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final (index, column) in widget.columns().indexed) ...[
-            if (index > 0)
-              SizedBox(
-                height: itemExtent * NumberWheel.visibleItems,
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Text(widget.separator, style: style.numbersStyle),
-                  ),
-                ),
-              ),
-            Expanded(
-              flex: column.flex,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ExcludeSemantics(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(column.label, style: style.titleStyle),
-                    ),
-                  ),
-                  NumberWheel(
-                    key: ValueKey((
-                      index,
-                      column.minValue,
-                      column.maxValue,
-                      itemExtent,
-                    )),
-                    label: column.label,
-                    value: column.value,
-                    minValue: column.minValue,
-                    maxValue: column.maxValue,
-                    itemExtent: itemExtent,
-                    loop: column.loop,
-                    formatNumber: widget.formatNumber,
-                    textStyle: style.numbersStyle,
-                    selectedTextStyle: selectedTextStyle,
-                    onChanged: (value) =>
-                        setState(() => column.onChanged(value)),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

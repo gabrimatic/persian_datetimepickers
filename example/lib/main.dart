@@ -9,28 +9,39 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Persian Datetime Pickers',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.purple),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.purple,
-        brightness: Brightness.dark,
-      ),
-      home: const PersianDatePickersExample(),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      home: const ReminderScreen(),
+    );
+  }
+
+  ThemeData _theme(Brightness brightness) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: Colors.teal,
+      brightness: brightness,
+    );
+    return ThemeData(
+      // The pickers use the secondary color for the selected numbers.
+      colorScheme: colorScheme.copyWith(secondary: colorScheme.primary),
     );
   }
 }
 
-class PersianDatePickersExample extends StatefulWidget {
-  const PersianDatePickersExample({super.key});
+/// A new reminder: the date and time open as dialogs, the birthday sits inside
+/// the page.
+class ReminderScreen extends StatefulWidget {
+  const ReminderScreen({super.key});
 
   @override
-  State<PersianDatePickersExample> createState() =>
-      _PersianDatePickersExampleState();
+  State<ReminderScreen> createState() => _ReminderScreenState();
 }
 
-class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
-  DateTime? _date;
-  TimeOfDay? _time;
+class _ReminderScreenState extends State<ReminderScreen> {
+  DateTime _date = DateTime.now();
+  TimeOfDay _time = const TimeOfDay(hour: 9, minute: 30);
+  DateTime _birthday = DateTime(1999, 3, 21);
 
   Future<void> _pickJalaliDate() async {
     final date = await showPersianDatePicker(
@@ -39,6 +50,7 @@ class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035, 12, 31),
       persianDigits: true,
+      monthNames: MonthNames.jalali,
       previewText: (date) => date.toFancyString(persianDigits: true),
     );
     if (date != null) setState(() => _date = date);
@@ -49,7 +61,8 @@ class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
       context: context,
       initialDate: _date,
       isJalali: false,
-      persianDateTimeStyle: PersianDateTimeStyle(color: Colors.orange),
+      monthNames: MonthNames.gregorian,
+      previewText: (date) => date.toFancyString(isJalali: false),
     );
     if (date != null) setState(() => _date = date);
   }
@@ -59,45 +72,88 @@ class _PersianDatePickersExampleState extends State<PersianDatePickersExample> {
       context: context,
       initialTime: _time,
       persianDigits: true,
+      minuteInterval: 5,
     );
     if (time != null) setState(() => _time = time);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Persian datetime pickers')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: ListTile(
-              title: const Text('Pick a Jalali date'),
-              subtitle: Text(
-                _date?.toFancyString(persianDigits: true) ?? 'No date picked',
-              ),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('یادآوری تازه')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _Field(
+              icon: Icons.calendar_month_outlined,
+              label: 'تاریخ شمسی',
+              value: _date.toFancyString(persianDigits: true),
               onTap: _pickJalaliDate,
             ),
-          ),
-          Card(
-            child: ListTile(
-              title: const Text('Pick a Gregorian date'),
-              subtitle: Text(
-                _date?.toFancyString(isJalali: false) ?? 'No date picked',
-              ),
+            _Field(
+              icon: Icons.public,
+              label: 'تاریخ میلادی',
+              value: _date.toFancyString(isJalali: false),
               onTap: _pickGregorianDate,
             ),
-          ),
-          Card(
-            child: ListTile(
-              title: const Text('Pick a time'),
-              subtitle: Text(
-                _time?.toFancyString(persianDigits: true) ?? 'No time picked',
-              ),
+            _Field(
+              icon: Icons.schedule,
+              label: 'ساعت',
+              value: _time.toFancyString(persianDigits: true),
               onTap: _pickTime,
             ),
-          ),
-        ],
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  spacing: 12,
+                  children: [
+                    Text(
+                      'تاریخ تولد: ${_birthday.toPersianDate(persianDigits: true)}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    PersianDatePicker(
+                      initialDate: _birthday,
+                      lastDate: DateTime.now(),
+                      persianDigits: true,
+                      monthNames: MonthNames.jalali,
+                      onChanged: (date) => setState(() => _birthday = date),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Field extends StatelessWidget {
+  const _Field({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(label),
+        subtitle: Text(value),
+        onTap: onTap,
       ),
     );
   }

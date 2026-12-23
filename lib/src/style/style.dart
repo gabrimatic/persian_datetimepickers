@@ -1,27 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colors and text styles of the picker dialogs.
+/// Colors and text styles of the pickers.
 ///
 /// A text style without a color follows the app theme, so it stays readable in
 /// light and dark mode.
 class PersianDateTimeStyle {
-  /// The accent color used by the number pickers.
+  /// The accent color: the selected numbers and the save button.
   ///
-  /// Dialogs opened without a style use the app secondary color.
-  ///
-  /// Set the secondary color like this:
-  /// ```dart
-  /// final themeData = ThemeData();
-  /// MaterialApp(
-  ///   home: const PersianDatePickersExample(),
-  ///   theme: themeData.copyWith(
-  ///     colorScheme: themeData.colorScheme.copyWith(
-  ///       secondary: Colors.purple,
-  ///     ),
-  ///   ),
-  /// );
-  /// ```
-  final Color color;
+  /// Left out, the pickers use the secondary color of the app theme.
+  Color get color => _color ?? Colors.blue;
+  final Color? _color;
 
   /// The main title text style.
   final TextStyle headingStyle;
@@ -42,7 +30,7 @@ class PersianDateTimeStyle {
 
   /// Creates a style. Everything left out keeps its default.
   PersianDateTimeStyle({
-    this.color = Colors.blue,
+    this._color,
     this.headingStyle = const TextStyle(
       fontSize: 22,
       fontWeight: FontWeight.bold,
@@ -71,7 +59,7 @@ class PersianDateTimeStyle {
     TextStyle? cancelButtonTextStyle,
   }) {
     return PersianDateTimeStyle(
-      color: color ?? this.color,
+      color: color ?? _color,
       headingStyle: headingStyle ?? this.headingStyle,
       titleStyle: titleStyle ?? this.titleStyle,
       numbersStyle: numbersStyle ?? this.numbersStyle,
@@ -80,4 +68,34 @@ class PersianDateTimeStyle {
           cancelButtonTextStyle ?? this.cancelButtonTextStyle,
     );
   }
+}
+
+/// Fills in what [style] leaves open from the ambient theme.
+///
+/// Text styles without a color use the theme's on-surface color, and the save
+/// button uses the accent, so the pickers stay readable in light and dark mode.
+PersianDateTimeStyle resolvePickerStyle(
+  BuildContext context,
+  PersianDateTimeStyle? style,
+) {
+  final colorScheme = Theme.of(context).colorScheme;
+  final base = style ?? PersianDateTimeStyle();
+  final accent = base._color ?? colorScheme.secondary;
+
+  TextStyle withColor(TextStyle textStyle, Color color) =>
+      textStyle.color == null && textStyle.foreground == null
+      ? textStyle.copyWith(color: color)
+      : textStyle;
+
+  return base.copyWith(
+    color: accent,
+    headingStyle: withColor(base.headingStyle, colorScheme.onSurface),
+    titleStyle: withColor(base.titleStyle, colorScheme.onSurface),
+    numbersStyle: withColor(base.numbersStyle, colorScheme.onSurface),
+    cancelButtonTextStyle: withColor(
+      base.cancelButtonTextStyle,
+      colorScheme.onSurface,
+    ),
+    saveButtonTextStyle: withColor(base.saveButtonTextStyle, accent),
+  );
 }

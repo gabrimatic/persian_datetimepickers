@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shamsi_date/shamsi_date.dart';
 
+import '../models/date_selection.dart';
 import '../style/style.dart';
+import '../utils/digits.dart';
 import '../widgets/picker_dialog.dart';
+import '../widgets/wheel_row.dart';
 
 /// Shows a numeric date picker and returns the picked date in milliseconds
-/// since the Unix epoch, or null when the user cancels.
+/// since the Unix epoch, or null when the person cancels.
 ///
 /// Takes the same arguments as [showPersianDatePicker].
 Future<int?> showPersianDatePickerTimestamp({
@@ -22,9 +24,12 @@ Future<int?> showPersianDatePickerTimestamp({
   String? cancelText,
   String? saveText,
   bool persianDigits = false,
+  List<String>? monthNames,
   String Function(DateTime date)? previewText,
+  TextDirection? textDirection,
   bool barrierDismissible = true,
   bool useRootNavigator = true,
+  RouteSettings? routeSettings,
 }) async {
   final picked = await showPersianDatePicker(
     context: context,
@@ -40,16 +45,19 @@ Future<int?> showPersianDatePickerTimestamp({
     cancelText: cancelText,
     saveText: saveText,
     persianDigits: persianDigits,
+    monthNames: monthNames,
     previewText: previewText,
+    textDirection: textDirection,
     barrierDismissible: barrierDismissible,
     useRootNavigator: useRootNavigator,
+    routeSettings: routeSettings,
   );
 
   return picked?.millisecondsSinceEpoch;
 }
 
-/// Shows a numeric date picker and returns the picked date at local midnight,
-/// or null when the user cancels.
+/// Shows a date picker dialog and returns the picked date at the start of that
+/// day in local time, or null when the person cancels.
 ///
 /// The picker works in Jalali with Persian labels, or in Gregorian with
 /// English labels when [isJalali] is false. The result is a normal [DateTime]
@@ -61,11 +69,17 @@ Future<int?> showPersianDatePickerTimestamp({
 /// [firstDate] is after [lastDate]. Only the year, month and day of these
 /// dates count.
 ///
-/// [persianDigits] shows ۱۴۰۳ instead of 1403. [previewText] adds a line below
-/// the wheels that follows the selection, for example the month name and
-/// weekday: `previewText: (date) => date.toFancyString()`.
+/// [persianDigits] shows ۱۴۰۳ instead of 1403. [monthNames] shows names instead
+/// of month numbers, for example `MonthNames.jalali`. [previewText] adds a line
+/// below the wheels that follows the selection, for example the weekday:
+/// `previewText: (date) => date.toFancyString()`.
 ///
-/// [barrierDismissible] and [useRootNavigator] work as in [showDialog].
+/// [textDirection] changes the direction of the dialog, which is right to left
+/// for Jalali and left to right for Gregorian. [barrierDismissible],
+/// [useRootNavigator] and [routeSettings] work as in [showDialog].
+///
+/// To show the wheels inside a page or a bottom sheet, use
+/// [PersianDatePicker].
 Future<DateTime?> showPersianDatePicker({
   required BuildContext context,
   DateTime? initialDate,
@@ -80,188 +94,228 @@ Future<DateTime?> showPersianDatePicker({
   String? cancelText,
   String? saveText,
   bool persianDigits = false,
+  List<String>? monthNames,
   String Function(DateTime date)? previewText,
+  TextDirection? textDirection,
   bool barrierDismissible = true,
   bool useRootNavigator = true,
+  RouteSettings? routeSettings,
 }) async {
-  final range = _DatePickerRange.fromDates(
+  final initial = DateSelection(
     isJalali: isJalali,
+    initialDate: initialDate,
     firstDate: firstDate,
     lastDate: lastDate,
-  );
-  // What the user asked for, before it is moved into the range. Scrolling from
-  // January 31 past February keeps the 31 for the months that have it.
-  var wanted = _CalendarDate.fromDateTime(
-    initialDate ?? DateTime.now(),
-    isJalali: isJalali,
-  );
-  var selected = range.clamp(wanted);
-
-  void select(_CalendarDate date) {
-    wanted = date;
-    selected = range.clamp(date);
-  }
+  ).dateTime;
+  final direction =
+      textDirection ?? (isJalali ? TextDirection.rtl : TextDirection.ltr);
 
   return showPickerDialog<DateTime>(
     context: context,
-    textDirection: isJalali ? TextDirection.rtl : TextDirection.ltr,
+    textDirection: direction,
     style: persianDateTimeStyle,
     titleText: titleText ?? (isJalali ? 'انتخاب تاریخ' : 'Pick a date'),
     cancelText: cancelText ?? (isJalali ? 'لغو' : 'Cancel'),
     saveText: saveText ?? (isJalali ? 'ثبت' : 'Save'),
-    separator: '/',
-    persianDigits: persianDigits,
+    initialValue: initial,
+    previewText: previewText,
     barrierDismissible: barrierDismissible,
     useRootNavigator: useRootNavigator,
-    previewText: previewText,
-    columns: () => [
-      PickerColumn(
-        label: yearLabelText ?? (isJalali ? 'سال' : 'Year'),
-        value: selected.year,
-        minValue: range.first.year,
-        maxValue: range.last.year,
-        loop: false,
-        flex: 4,
-        onChanged: (value) => select(wanted.copyWith(year: value)),
-      ),
-      PickerColumn(
-        label: monthLabelText ?? (isJalali ? 'ماه' : 'Month'),
-        value: selected.month,
-        minValue: range.minMonth(selected.year),
-        maxValue: range.maxMonth(selected.year),
-        flex: 3,
-        onChanged: (value) =>
-            select(_CalendarDate(selected.year, value, wanted.day)),
-      ),
-      PickerColumn(
-        label: dayLabelText ?? (isJalali ? 'روز' : 'Day'),
-        value: selected.day,
-        minValue: range.minDay(selected.year, selected.month),
-        maxValue: range.maxDay(selected.year, selected.month),
-        flex: 3,
-        onChanged: (value) => select(selected.copyWith(day: value)),
-      ),
-    ],
-    selected: () => isJalali
-        ? Jalali(selected.year, selected.month, selected.day).toDateTime()
-        : DateTime(selected.year, selected.month, selected.day),
+    routeSettings: routeSettings,
+    builder: (onChanged, onSubmitted) => PersianDatePicker(
+      initialDate: initial,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      isJalali: isJalali,
+      persianDateTimeStyle: persianDateTimeStyle,
+      yearLabelText: yearLabelText,
+      monthLabelText: monthLabelText,
+      dayLabelText: dayLabelText,
+      persianDigits: persianDigits,
+      monthNames: monthNames,
+      textDirection: direction,
+      autofocus: true,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+    ),
   );
 }
 
-class _CalendarDate implements Comparable<_CalendarDate> {
-  const _CalendarDate(this.year, this.month, this.day);
+/// The date wheels of [showPersianDatePicker], to place inside a page, a form
+/// or a bottom sheet.
+///
+/// ```dart
+/// PersianDatePicker(
+///   initialDate: birthday,
+///   onChanged: (date) => setState(() => birthday = date),
+/// )
+/// ```
+///
+/// The options work as in [showPersianDatePicker]. The widget needs a bounded
+/// width and has the height of its content.
+class PersianDatePicker extends StatefulWidget {
+  /// Creates date wheels that report every change to [onChanged].
+  const PersianDatePicker({
+    super.key,
+    required this.onChanged,
+    this.initialDate,
+    this.firstDate,
+    this.lastDate,
+    this.isJalali = true,
+    this.persianDateTimeStyle,
+    this.yearLabelText,
+    this.monthLabelText,
+    this.dayLabelText,
+    this.persianDigits = false,
+    this.monthNames,
+    this.textDirection,
+    this.autofocus = false,
+    this.onSubmitted,
+  });
 
-  factory _CalendarDate.fromDateTime(DateTime date, {required bool isJalali}) {
-    if (!isJalali) return _CalendarDate(date.year, date.month, date.day);
+  /// Called with the new date after every change.
+  ///
+  /// It is not called for [initialDate], but it is when a new range moves the
+  /// selected date.
+  final ValueChanged<DateTime> onChanged;
 
-    // Dates like DateTime(9999) are a common way to say "no limit", but the
-    // Jalali calendar can only be computed for a part of them.
-    final day = DateTime.utc(date.year, date.month, date.day);
-    final jalali = day.isBefore(Jalali.min.toUtcDateTime())
-        ? Jalali.min
-        : day.isAfter(Jalali.max.toUtcDateTime())
-        ? Jalali.max
-        : Jalali.fromDateTime(date);
-    return _CalendarDate(jalali.year, jalali.month, jalali.day);
+  /// The date the wheels start with, today by default.
+  ///
+  /// Only read when the widget is created. Give the widget a new key to start
+  /// over with another date.
+  final DateTime? initialDate;
+
+  /// The first date that can be picked.
+  final DateTime? firstDate;
+
+  /// The last date that can be picked.
+  final DateTime? lastDate;
+
+  /// Whether to use the Jalali calendar with Persian labels, or the Gregorian
+  /// one with English labels.
+  final bool isJalali;
+
+  /// The accent color and text styles.
+  final PersianDateTimeStyle? persianDateTimeStyle;
+
+  /// The label above the year.
+  final String? yearLabelText;
+
+  /// The label above the month.
+  final String? monthLabelText;
+
+  /// The label above the day.
+  final String? dayLabelText;
+
+  /// Whether to show ۱۴۰۳ instead of 1403.
+  final bool persianDigits;
+
+  /// Twelve names to show instead of month numbers.
+  final List<String>? monthNames;
+
+  /// The direction of the labels, by default the one of the calendar.
+  final TextDirection? textDirection;
+
+  /// Whether the year wheel takes the keyboard focus at the start.
+  final bool autofocus;
+
+  /// Called when the person presses Enter on a wheel.
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<PersianDatePicker> createState() => _PersianDatePickerState();
+}
+
+class _PersianDatePickerState extends State<PersianDatePicker> {
+  late DateSelection _selection = _createSelection(widget.initialDate);
+
+  DateSelection _createSelection(DateTime? date) => DateSelection(
+    isJalali: widget.isJalali,
+    initialDate: date,
+    firstDate: widget.firstDate,
+    lastDate: widget.lastDate,
+  );
+
+  @override
+  void didUpdateWidget(PersianDatePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isJalali == oldWidget.isJalali &&
+        widget.firstDate == oldWidget.firstDate &&
+        widget.lastDate == oldWidget.lastDate) {
+      return;
+    }
+
+    final before = _selection.dateTime;
+    _selection = _createSelection(before);
+    final after = _selection.dateTime;
+    if (after != before) {
+      // The parent is building right now, so it cannot take the news yet.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onChanged(after);
+      });
+    }
   }
 
-  final int year;
-  final int month;
-  final int day;
-
-  _CalendarDate copyWith({int? year, int? month, int? day}) {
-    return _CalendarDate(
-      year ?? this.year,
-      month ?? this.month,
-      day ?? this.day,
-    );
+  void _change(VoidCallback change) {
+    setState(change);
+    widget.onChanged(_selection.dateTime);
   }
 
   @override
-  int compareTo(_CalendarDate other) {
-    final yearCompare = year.compareTo(other.year);
-    if (yearCompare != 0) return yearCompare;
-
-    final monthCompare = month.compareTo(other.month);
-    if (monthCompare != 0) return monthCompare;
-
-    return day.compareTo(other.day);
-  }
-}
-
-class _DatePickerRange {
-  const _DatePickerRange({
-    required this.isJalali,
-    required this.first,
-    required this.last,
-  });
-
-  factory _DatePickerRange.fromDates({
-    required bool isJalali,
-    DateTime? firstDate,
-    DateTime? lastDate,
-  }) {
-    final defaultFirst = isJalali ? Jalali(1300).toDateTime() : DateTime(1900);
-    final defaultLast = isJalali
-        ? Jalali(1500, 12, 29).toDateTime()
-        : DateTime(2100, 12, 31);
-
-    final first = _CalendarDate.fromDateTime(
-      firstDate ?? defaultFirst,
-      isJalali: isJalali,
-    );
-    final last = _CalendarDate.fromDateTime(
-      lastDate ?? defaultLast,
-      isJalali: isJalali,
-    );
-
-    if (first.compareTo(last) > 0) {
-      throw ArgumentError.value(
-        firstDate,
-        'firstDate',
-        'must be on or before lastDate',
-      );
+  Widget build(BuildContext context) {
+    final isJalali = widget.isJalali;
+    final monthNames = widget.monthNames;
+    if (monthNames != null && monthNames.length != 12) {
+      throw ArgumentError.value(monthNames, 'monthNames', 'must have 12 names');
     }
 
-    return _DatePickerRange(isJalali: isJalali, first: first, last: last);
+    String formatNumber(int value) =>
+        formatDigits('$value', persian: widget.persianDigits);
+
+    return WheelRow(
+      style: widget.persianDateTimeStyle,
+      separator: '/',
+      textDirection:
+          widget.textDirection ??
+          (isJalali ? TextDirection.rtl : TextDirection.ltr),
+      autofocus: widget.autofocus,
+      onSubmitted: widget.onSubmitted,
+      columns: [
+        WheelColumn(
+          label: widget.yearLabelText ?? (isJalali ? 'سال' : 'Year'),
+          value: _selection.year,
+          minValue: _selection.first.year,
+          maxValue: _selection.last.year,
+          loop: false,
+          flex: 4,
+          formatNumber: formatNumber,
+          onChanged: (value) => _change(() => _selection.year = value),
+        ),
+        WheelColumn(
+          label: widget.monthLabelText ?? (isJalali ? 'ماه' : 'Month'),
+          value: _selection.month,
+          minValue: _selection.minMonth,
+          maxValue: _selection.maxMonth,
+          // At an edge of the range the months stop, so the wheel never shows
+          // January next to a December that cannot be picked.
+          loop: _selection.hasAllMonths,
+          flex: monthNames == null ? 3 : 5,
+          formatNumber: monthNames == null
+              ? formatNumber
+              : (value) => monthNames[value - 1],
+          onChanged: (value) => _change(() => _selection.month = value),
+        ),
+        WheelColumn(
+          label: widget.dayLabelText ?? (isJalali ? 'روز' : 'Day'),
+          value: _selection.day,
+          minValue: _selection.minDay,
+          maxValue: _selection.maxDay,
+          loop: _selection.hasAllDays,
+          flex: 3,
+          formatNumber: formatNumber,
+          onChanged: (value) => _change(() => _selection.day = value),
+        ),
+      ],
+    );
   }
-
-  final bool isJalali;
-  final _CalendarDate first;
-  final _CalendarDate last;
-
-  _CalendarDate clamp(_CalendarDate date) {
-    final year = date.year.clamp(first.year, last.year).toInt();
-    final month = date.month.clamp(minMonth(year), maxMonth(year)).toInt();
-    final day = date.day
-        .clamp(minDay(year, month), maxDay(year, month))
-        .toInt();
-    return _CalendarDate(year, month, day);
-  }
-
-  int minMonth(int year) => year == first.year ? first.month : 1;
-
-  int maxMonth(int year) => year == last.year ? last.month : 12;
-
-  int minDay(int year, int month) {
-    if (year == first.year && month == first.month) {
-      return first.day;
-    }
-
-    return 1;
-  }
-
-  int maxDay(int year, int month) {
-    final rangeLimit = year == last.year && month == last.month
-        ? last.day
-        : null;
-    final calendarLimit = _daysInMonth(year, month);
-    return rangeLimit == null
-        ? calendarLimit
-        : rangeLimit.clamp(1, calendarLimit).toInt();
-  }
-
-  int _daysInMonth(int year, int month) => isJalali
-      ? Jalali(year, month).monthLength
-      : DateTime(year, month + 1, 0).day;
 }

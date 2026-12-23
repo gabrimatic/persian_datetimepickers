@@ -1,3 +1,26 @@
+## 2.1.0
+
+New:
+
+- `PersianDatePicker` and `PersianTimePicker` are the wheels as widgets, for a page, a form, or a bottom sheet.
+- `monthNames` shows names instead of month numbers. `MonthNames` has the Persian, Dari, and English ones, and you can pass your own.
+- `minuteInterval` offers only every 5, 10, or 15 minutes.
+- `textDirection` sets the direction independent of the calendar, for a Gregorian picker in a Persian app.
+- `routeSettings` for the dialogs.
+- On web and desktop, the first wheel has the keyboard focus when a dialog opens, and Enter saves.
+
+Fixed:
+
+- Near `firstDate` or `lastDate`, the month and day wheels wrapped around and showed Farvardin right after Aban. They stop at the edge now.
+- When `initialDate` was outside the range, changing the year could bring back a month that was never shown.
+- Persian weekdays are written correctly: چهارشنبه instead of چهار شنبه.
+- A `PersianDateTimeStyle` without a color turned the pickers blue. They use the color of your theme now.
+- A slowly turned mouse wheel did nothing on macOS.
+- The time picker shows two digits, such as 16:05 instead of 16:5.
+- With large text on a phone in landscape, the selected row was hidden.
+- Screen readers announce the title of the dialog instead of "Alert", and no longer read every change twice.
+- In apps without a `MaterialApp`, the dialog keeps the font of the app.
+
 ## 2.0.0
 
 Breaking:

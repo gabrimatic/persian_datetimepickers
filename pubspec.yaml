@@ -1,6 +1,6 @@
 name: persian_datetimepickers
-description: Numeric Persian (Jalali) and Gregorian date and time pickers for Flutter.
-version: 2.0.0
+description: Persian (Jalali) and Gregorian date and time pickers with scroll wheels, as a dialog or inside your page.
+version: 2.1.0
 homepage: https://github.com/gabrimatic/persian_datetimepickers
 repository: https://github.com/gabrimatic/persian_datetimepickers
 issue_tracker: https://github.com/gabrimatic/persian_datetimepickers/issues
@@ -10,6 +10,9 @@ topics:
   - persian
   - jalali
   - datepicker
+screenshots:
+  - description: Jalali and Gregorian wheels as a dialog and inside a page, in light and dark.
+    path: assets/hero.png
 
 environment:
   sdk: ^3.12.0

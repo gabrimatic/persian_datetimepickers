@@ -4,18 +4,15 @@
 [![CI](https://github.com/gabrimatic/persian_datetimepickers/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrimatic/persian_datetimepickers/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/gabrimatic/persian_datetimepickers/blob/master/LICENSE)
 
-Small Persian (Jalali) and Gregorian date and time pickers for Flutter. You scroll numbers instead of searching a calendar, and you get a normal `DateTime` or `TimeOfDay` back.
+**Persian (Jalali) and Gregorian date and time pickers for Flutter, as a dialog or right inside your page.**
+
+People scroll to a date instead of searching a calendar, which is quick for birthdays and deadlines. You get a normal `DateTime` or `TimeOfDay` back.
 
 <p align="center">
-  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/example/date.png" width="300" alt="Jalali date picker with Persian digits and a line with the weekday and month name">
-  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/example/time.png" width="300" alt="Time picker with Persian digits">
+  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/assets/hero.png" width="860" alt="A Jalali dialog with month names, the same wheels inside a Persian page, and a Gregorian dialog in dark mode">
 </p>
 
-- Jalali with Persian labels, or Gregorian with English labels
-- Date ranges, leap years, and month lengths handled for you
-- Latin or Persian digits
-- Light and dark mode, large text, and small screens
-- Touch, mouse, keyboard, and screen readers
+[Date](#date-picker) · [Time](#time-picker) · [Inside a page](#inside-a-page-or-bottom-sheet) · [Options](#options) · [Styling](#styling) · [Keyboard](#keyboard) · [Formatting](#formatting)
 
 ## Quick start
 
@@ -35,7 +32,11 @@ if (date != null) {
 }
 ```
 
-The result is null when the user cancels.
+The result is null when the person cancels.
+
+<p align="center">
+  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/assets/demo.gif" width="300" alt="Opening the Jalali picker, scrolling the month and the year, and saving the date">
+</p>
 
 ## Date picker
 
@@ -50,12 +51,13 @@ final date = await showPersianDatePicker(
 );
 ```
 
-Show Persian digits, and a line with the weekday and month name of the selection:
+Show Persian digits, month names, and a line with the full date:
 
 ```dart
 final date = await showPersianDatePicker(
   context: context,
   persianDigits: true,
+  monthNames: MonthNames.jalali,
   previewText: (date) => date.toFancyString(persianDigits: true),
 );
 ```
@@ -81,34 +83,60 @@ final time = await showPersianTimePicker(
 print(time?.toFancyString()); // 09:30
 ```
 
+Offer only every 15 minutes with `minuteInterval: 15`.
+
+## Inside a page or bottom sheet
+
+`PersianDatePicker` and `PersianTimePicker` are the same wheels as widgets. They report every change:
+
+```dart
+PersianDatePicker(
+  initialDate: birthday,
+  lastDate: DateTime.now(),
+  monthNames: MonthNames.jalali,
+  onChanged: (date) => setState(() => birthday = date),
+)
+```
+
+For a bottom sheet, put the widget into `showModalBottomSheet`.
+
 ## Options
 
-Both pickers:
+For all pickers:
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | `isJalali` | `true` | Jalali calendar and Persian labels. `false` gives the Gregorian calendar and English labels. |
 | `persianDigits` | `false` | Shows ۱۴۰۵ instead of 1405. |
 | `persianDateTimeStyle` | your app theme | Accent color and text styles. |
-| `titleText`, `cancelText`, `saveText` | by language | Text of the title and buttons. |
-| `barrierDismissible` | `true` | Closes the picker with a tap outside. |
-| `useRootNavigator` | `true` | Opens above nested navigators. |
+| `textDirection` | by language | Direction of the labels and the dialog. |
 
-Date picker only:
+For dates:
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `initialDate` | today | The selected date when the picker opens. |
-| `firstDate`, `lastDate` | 1300 to 1500, or 1900 to 2100 | The range you can pick from. |
-| `previewText` | none | A line below the wheels that follows the selection. |
+| `initialDate` | today | The date at the start. |
+| `firstDate`, `lastDate` | 1300 to 1500, or 1900 to 2100 | The range, both days included. |
+| `monthNames` | none | Twelve names to show instead of numbers. `MonthNames` has Persian, Dari, and English ones. |
 | `yearLabelText`, `monthLabelText`, `dayLabelText` | by language | Labels above the wheels. |
 
-Time picker only:
+For times:
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `initialTime` | now | The selected time when the picker opens. |
+| `initialTime` | now | The time at the start. |
+| `minuteInterval` | `1` | Minutes from one step to the next. |
 | `hourLabelText`, `minuteLabelText` | by language | Labels above the wheels. |
+
+For the dialogs:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `titleText`, `cancelText`, `saveText` | by language | Text of the title and buttons. |
+| `previewText` | none | A line below the date wheels that follows the selection. |
+| `barrierDismissible` | `true` | Closes the dialog with a tap outside. |
+| `useRootNavigator` | `true` | Opens above nested navigators. |
+| `routeSettings` | none | Name and arguments of the route, for example for analytics. |
 
 ## Styling
 
@@ -126,7 +154,7 @@ await showPersianDatePicker(
 
 ## Keyboard
 
-Focus a wheel with Tab or a click, then:
+On web and desktop, the first wheel is ready for the keyboard. Move between wheels with Tab or the left and right arrows:
 
 | Key | What it does |
 | --- | --- |
@@ -134,6 +162,7 @@ Focus a wheel with Tab or a click, then:
 | Page Up, Page Down | Ten steps |
 | Home, End | First or last value |
 | Digits | Jumps to the number you type, in Latin, Persian, or Arabic digits |
+| Enter, Escape | Save, cancel |
 
 ## Formatting
 
@@ -143,6 +172,7 @@ final date = DateTime(2022, 2, 5);
 date.toPersianDate();                     // 1400/11/16
 date.toPersianDate(persianDigits: true);  // ۱۴۰۰/۱۱/۱۶
 date.toFancyString();                     // شنبه، 16 بهمن 1400
+date.toFancyString(persianDigits: true);  // شنبه، ۱۶ بهمن ۱۴۰۰
 date.toFancyString(isJalali: false);      // Saturday, 5 February 2022
 
 const TimeOfDay(hour: 16, minute: 5).toFancyString(); // 16:05

@@ -1,14 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../utils/digits.dart';
 
-/// A vertical wheel that picks an integer between [minValue] and [maxValue].
+/// A vertical wheel that picks an integer from [minValue] to [maxValue].
 ///
-/// The wheel reads [value], the range and [itemExtent] once, when it is
-/// created. Give it a key made from the range and the extent, so a change
-/// starts a new wheel at the right position.
+/// The wheel reads [value], the range, [loop] and [itemExtent] once, when it is
+/// created. Give it a key made from them, so a change starts a new wheel at the
+/// right position.
 class NumberWheel extends StatefulWidget {
   const NumberWheel({
     super.key,
@@ -21,17 +23,26 @@ class NumberWheel extends StatefulWidget {
     required this.textStyle,
     required this.selectedTextStyle,
     required this.onChanged,
+    this.onSubmitted,
+    this.textDirection,
+    this.step = 1,
     this.loop = false,
-  }) : assert(minValue <= value && value <= maxValue);
+    this.autofocus = false,
+  }) : assert(minValue <= value && value <= maxValue),
+       assert((value - minValue) % step == 0);
 
   /// How many numbers are visible at once.
   static const visibleItems = 3;
 
-  /// The row height for the ambient text size.
+  /// The row height for the ambient text and screen size.
   ///
-  /// Larger text gets taller rows, up to a height that still fits a phone.
-  static double itemExtentOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(50).clamp(50, 80);
+  /// Larger text gets taller rows. A short screen, such as a phone in
+  /// landscape, gets shorter ones, so a dialog fits without scrolling.
+  static double itemExtentOf(BuildContext context) {
+    final extent = MediaQuery.textScalerOf(context).scale(50).clamp(50.0, 80.0);
+    final available = (MediaQuery.heightOf(context) - 220) / visibleItems;
+    return math.min(extent, math.max(available, 36));
+  }
 
   /// What the number means, for screen readers.
   final String label;
@@ -43,6 +54,17 @@ class NumberWheel extends StatefulWidget {
   final TextStyle textStyle;
   final TextStyle selectedTextStyle;
   final ValueChanged<int> onChanged;
+
+  /// Called when the person presses Enter on the wheel.
+  final VoidCallback? onSubmitted;
+
+  /// The direction of [label] and the numbers for screen readers.
+  final TextDirection? textDirection;
+
+  /// The distance from one number to the next.
+  final int step;
+
+  final bool autofocus;
 
   /// Whether the wheel continues at [minValue] after [maxValue].
   final bool loop;
@@ -56,7 +78,7 @@ class _NumberWheelState extends State<NumberWheel> {
   static const _scrollPause = Duration(milliseconds: 300);
 
   late final FixedExtentScrollController _controller =
-      FixedExtentScrollController(initialItem: widget.value - widget.minValue);
+      FixedExtentScrollController(initialItem: _indexOf(widget.value));
   final _focusNode = FocusNode();
   bool _showFocus = false;
 
@@ -74,14 +96,16 @@ class _NumberWheelState extends State<NumberWheel> {
   String _typed = '';
   Duration _typedAt = Duration.zero;
 
-  int get _count => widget.maxValue - widget.minValue + 1;
+  int get _count => (widget.maxValue - widget.minValue) ~/ widget.step + 1;
 
   // With fewer values than rows, a loop would show the same number twice.
   bool get _loop => widget.loop && _count >= NumberWheel.visibleItems;
 
   int get _index => _target ?? _controller.selectedItem;
 
-  int _valueAt(int index) => widget.minValue + index % _count;
+  int _valueAt(int index) => widget.minValue + index % _count * widget.step;
+
+  int _indexOf(int value) => (value - widget.minValue) ~/ widget.step;
 
   @override
   void dispose() {
@@ -130,7 +154,7 @@ class _NumberWheelState extends State<NumberWheel> {
   }
 
   void _moveToValue(int value) {
-    var delta = value - _valueAt(_index);
+    var delta = _indexOf(value) - _index % _count;
     if (_loop && delta.abs() > _count / 2) delta -= _count * delta.sign;
     _moveBy(delta);
   }
@@ -144,7 +168,9 @@ class _NumberWheelState extends State<NumberWheel> {
     _typed += '$digit';
 
     final value = int.parse(_typed);
-    if (value >= widget.minValue && value <= widget.maxValue) {
+    if (value >= widget.minValue &&
+        value <= widget.maxValue &&
+        (value - widget.minValue) % widget.step == 0) {
       _moveToValue(value);
     } else if (_typed.length >= maxLength) {
       _typed = '';
@@ -174,6 +200,9 @@ class _NumberWheelState extends State<NumberWheel> {
         _moveToValue(widget.minValue);
       case LogicalKeyboardKey.end:
         _moveToValue(widget.maxValue);
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter
+          when widget.onSubmitted != null:
+        if (event is KeyDownEvent) widget.onSubmitted!();
       default:
         final digit = digitValue(event.character);
         if (digit == null) return KeyEventResult.ignored;
@@ -186,18 +215,31 @@ class _NumberWheelState extends State<NumberWheel> {
     if (event is! PointerScrollEvent) return;
 
     GestureBinding.instance.pointerSignalResolver.register(event, (_) {
-      if (event.timeStamp - _scrolledAt > _scrollPause) _scrolled = 0;
+      final delta = event.scrollDelta.dy;
+      if (delta == 0) return;
+
+      final paused = event.timeStamp - _scrolledAt > _scrollPause;
       _scrolledAt = event.timeStamp;
+      if (paused) _scrolled = 0;
 
       // One mouse notch is one number, however far the platform says it
-      // scrolls. The small steps of a trackpad add up to a row first.
-      final delta = event.scrollDelta.dy;
-      final notch = delta.abs() >= widget.itemExtent;
-      _scrolled = notch ? delta : _scrolled + delta;
+      // scrolls. That is less than a row on some systems, so the first notch
+      // after a pause always counts. The small steps of a trackpad, or of a
+      // wheel that keeps turning, add up to a row first.
+      final notch =
+          delta.abs() >= widget.itemExtent ||
+          paused && event.kind == PointerDeviceKind.mouse;
+      if (notch) {
+        _scrolled = 0;
+        _moveBy(delta.sign.toInt());
+        return;
+      }
+
+      _scrolled += delta;
       if (_scrolled.abs() < widget.itemExtent) return;
 
       final direction = _scrolled.sign;
-      _scrolled = notch ? 0 : _scrolled - widget.itemExtent * direction;
+      _scrolled -= widget.itemExtent * direction;
       _moveBy(direction.toInt());
     });
   }
@@ -217,10 +259,11 @@ class _NumberWheelState extends State<NumberWheel> {
     final value = widget.value;
     final canDecrease = _loop || value > widget.minValue;
     final canIncrease = _loop || value < widget.maxValue;
-    final index = value - widget.minValue;
+    final index = _indexOf(value);
 
     return Semantics(
       container: true,
+      textDirection: widget.textDirection,
       label: widget.label,
       value: widget.formatNumber(value),
       decreasedValue: canDecrease
@@ -238,6 +281,7 @@ class _NumberWheelState extends State<NumberWheel> {
         onKeyEvent: _onKeyEvent,
         child: FocusableActionDetector(
           focusNode: _focusNode,
+          autofocus: widget.autofocus,
           onShowFocusHighlight: (show) => setState(() => _showFocus = show),
           child: GestureDetector(
             onTapUp: _onTapUp,
