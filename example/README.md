@@ -1,8 +1,7 @@
-# Persian Datetime Pickers Example
+# Persian Datetime Pickers example
 
-Small Flutter app that opens the package date and time pickers.
+Opens the Jalali date picker, the Gregorian date picker, and the time picker.
 
-```bash
-flutter pub get
+```sh
 flutter run
 ```

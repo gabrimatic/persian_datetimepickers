@@ -2,51 +2,44 @@
 
 [![pub package](https://img.shields.io/pub/v/persian_datetimepickers.svg)](https://pub.dev/packages/persian_datetimepickers)
 [![CI](https://github.com/gabrimatic/persian_datetimepickers/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrimatic/persian_datetimepickers/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
-[![Platform: Flutter](https://img.shields.io/badge/platform-Flutter-blue.svg)]()
-[![Dart 3](https://img.shields.io/badge/Dart-3.x-blue.svg)]()
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/gabrimatic/persian_datetimepickers/blob/master/LICENSE)
 
-Persian Datetime Pickers gives Flutter apps compact numeric date and time dialogs for Persian (Jalali) and Gregorian workflows. You use it when the standard Material date picker is too calendar-heavy and you want a small picker that stays clear in Persian, English, right-to-left, and left-to-right screens.
-
-The package returns normal Flutter values: `DateTime`, milliseconds since epoch, and `TimeOfDay`. It supports custom labels, custom text styles, date ranges, Jalali conversion, and simple formatting helpers.
+Small Persian (Jalali) and Gregorian date and time pickers for Flutter. You scroll numbers instead of searching a calendar, and you get a normal `DateTime` or `TimeOfDay` back.
 
 <p align="center">
-  <img src="example/time.png" width="320" alt="Persian time picker">
-  <img src="example/date.png" width="320" alt="Persian date picker">
+  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/example/date.png" width="300" alt="Jalali date picker with Persian digits and a line with the weekday and month name">
+  <img src="https://github.com/gabrimatic/persian_datetimepickers/raw/master/example/time.png" width="300" alt="Time picker with Persian digits">
 </p>
 
-## At a Glance
+- Jalali with Persian labels, or Gregorian with English labels
+- Date ranges, leap years, and month lengths handled for you
+- Latin or Persian digits
+- Light and dark mode, large text, and small screens
+- Touch, mouse, keyboard, and screen readers
 
-| Surface | What you get |
-|---------|--------------|
-| Jalali date picker | Numeric year, month, and day picker with Persian labels by default. |
-| Gregorian date picker | Same dialog shape with English labels and Gregorian date output. |
-| Time picker | 24-hour picker with valid `00:00` through `23:59` support. |
-| Range control | `firstDate` and `lastDate` clamp the selectable year, month, and day values. |
-| Styling | `PersianDateTimeStyle` controls accent color and text styles, in light and dark mode. |
-| Input | Swipe, tap, mouse drag, scroll wheel, keyboard, and screen readers. |
-| Persian digits | `persianDigits: true` shows ۱۴۰۳ instead of 1403. |
-| Preview line | `previewText` shows the weekday and month name while you scroll. |
-| Formatting helpers | `toPersianDate()`, `toFancyString()`, and `TimeOfDay.toFancyString()`. |
+## Quick start
 
-## Quick Start
+Requirements: **Flutter >= 3.44** and **Dart >= 3.12**, in an app that uses [`material_ui`](https://pub.dev/packages/material_ui). If your app still imports `package:flutter/material.dart`, use version `^1.1.2`.
 
-Requirements: **Flutter >= 3.44** and **Dart >= 3.12**.
-
-Version 2 is for apps on [`material_ui`](https://pub.dev/packages/material_ui), the Material library that new Flutter projects use. If your app still imports `package:flutter/material.dart`, use `^1.1.2` until you migrate.
-
-```yaml
-dependencies:
-  persian_datetimepickers: ^2.0.0
+```sh
+flutter pub add persian_datetimepickers
 ```
 
 ```dart
 import 'package:persian_datetimepickers/persian_datetimepickers.dart';
+
+final date = await showPersianDatePicker(context: context);
+
+if (date != null) {
+  print(date.toPersianDate()); // 1405/10/02
+}
 ```
 
-## Date Picker
+The result is null when the user cancels.
 
-Default behavior: the picker opens in Jalali mode and returns a Gregorian `DateTime`.
+## Date picker
+
+Limit the range with `firstDate` and `lastDate`. Both are included:
 
 ```dart
 final date = await showPersianDatePicker(
@@ -55,23 +48,9 @@ final date = await showPersianDatePicker(
   firstDate: DateTime(2020),
   lastDate: DateTime(2035, 12, 31),
 );
-
-if (date != null) {
-  print(date.toPersianDate());
-}
 ```
 
-Use Gregorian mode when you want English labels and Gregorian number ranges:
-
-```dart
-final date = await showPersianDatePicker(
-  context: context,
-  isJalali: false,
-  initialDate: DateTime(2024, 2, 29),
-);
-```
-
-Show Persian digits, and the weekday and month name of the selection:
+Show Persian digits, and a line with the weekday and month name of the selection:
 
 ```dart
 final date = await showPersianDatePicker(
@@ -81,94 +60,101 @@ final date = await showPersianDatePicker(
 );
 ```
 
-`firstDate` and `lastDate` are inclusive and count by day. The result is always a local `DateTime` at the start of the picked day.
-
-Use the timestamp helper when storage needs milliseconds:
+Pick a Gregorian date:
 
 ```dart
-final timestamp = await showPersianDatePickerTimestamp(
-  context: context,
-  firstDate: DateTime(2020),
-  lastDate: DateTime(2035, 12, 31),
-);
+final date = await showPersianDatePicker(context: context, isJalali: false);
 ```
 
-## Time Picker
+`showPersianDatePickerTimestamp` takes the same options and returns milliseconds since the epoch.
 
-Default behavior: the picker uses a 24-hour clock and returns `TimeOfDay`.
+## Time picker
+
+The time picker uses a 24-hour clock:
 
 ```dart
 final time = await showPersianTimePicker(
   context: context,
-  initialTime: const TimeOfDay(hour: 0, minute: 5),
+  initialTime: const TimeOfDay(hour: 9, minute: 30),
 );
 
-if (time != null) {
-  print(time.toFancyString()); // 00:05
-}
+print(time?.toFancyString()); // 09:30
 ```
 
-## Labels
+## Options
 
-Override any visible dialog label without replacing the picker UI:
+Both pickers:
 
-```dart
-await showPersianDatePicker(
-  context: context,
-  titleText: 'Select deadline',
-  yearLabelText: 'Year',
-  monthLabelText: 'Month',
-  dayLabelText: 'Day',
-  cancelText: 'Back',
-  saveText: 'Use date',
-);
-```
+| Option | Default | What it does |
+| --- | --- | --- |
+| `isJalali` | `true` | Jalali calendar and Persian labels. `false` gives the Gregorian calendar and English labels. |
+| `persianDigits` | `false` | Shows ۱۴۰۵ instead of 1405. |
+| `persianDateTimeStyle` | your app theme | Accent color and text styles. |
+| `titleText`, `cancelText`, `saveText` | by language | Text of the title and buttons. |
+| `barrierDismissible` | `true` | Closes the picker with a tap outside. |
+| `useRootNavigator` | `true` | Opens above nested navigators. |
 
-The time picker accepts the same `titleText`, `cancelText`, and `saveText` parameters, plus `hourLabelText` and `minuteLabelText`.
+Date picker only:
 
-## Keyboard
+| Option | Default | What it does |
+| --- | --- | --- |
+| `initialDate` | today | The selected date when the picker opens. |
+| `firstDate`, `lastDate` | 1300 to 1500, or 1900 to 2100 | The range you can pick from. |
+| `previewText` | none | A line below the wheels that follows the selection. |
+| `yearLabelText`, `monthLabelText`, `dayLabelText` | by language | Labels above the wheels. |
 
-On web and desktop, focus a wheel and use the arrow keys, Page Up and Page Down for ten steps, Home and End, or type the number. Latin, Persian and Arabic digits work.
+Time picker only:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `initialTime` | now | The selected time when the picker opens. |
+| `hourLabelText`, `minuteLabelText` | by language | Labels above the wheels. |
 
 ## Styling
 
-Set the accent color and text styles with `PersianDateTimeStyle`. A text style without a color follows your app theme:
+The pickers follow your app theme. Change the accent color or a text style with `PersianDateTimeStyle`. Text styles without a color stay readable in light and dark mode:
 
 ```dart
 await showPersianDatePicker(
   context: context,
   persianDateTimeStyle: PersianDateTimeStyle(
-    color: Colors.purple,
-    headingStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-    titleStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-    numbersStyle: const TextStyle(fontSize: 16),
+    color: Colors.orange,
+    headingStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
   ),
 );
 ```
 
-## Migrating From 1.x
+## Keyboard
 
-1. Move your app to `material_ui`: `dart fix --apply --code=migrate_design_widgets`.
-2. Set `persian_datetimepickers: ^2.0.0`.
+Focus a wheel with Tab or a click, then:
 
-All functions and parameters of 1.x are still there. `TimeOfDay` now comes from `material_ui`, and styles you pass without a text color follow the theme instead of being black.
+| Key | What it does |
+| --- | --- |
+| Up, Down | One step |
+| Page Up, Page Down | Ten steps |
+| Home, End | First or last value |
+| Digits | Jumps to the number you type, in Latin, Persian, or Arabic digits |
 
-## Development
+## Formatting
 
-```bash
-flutter pub get
-flutter analyze
-flutter test
-dart pub publish --dry-run
+```dart
+final date = DateTime(2022, 2, 5);
+
+date.toPersianDate();                     // 1400/11/16
+date.toPersianDate(persianDigits: true);  // ۱۴۰۰/۱۱/۱۶
+date.toFancyString();                     // شنبه، 16 بهمن 1400
+date.toFancyString(isJalali: false);      // Saturday, 5 February 2022
+
+const TimeOfDay(hour: 16, minute: 5).toFancyString(); // 16:05
 ```
 
-Run the example:
+## Upgrading from 1.x
 
-```bash
-cd example
-flutter run
-```
+1. Move your app to `material_ui`: `dart fix --apply --code=migrate_design_widgets`
+2. Set `persian_datetimepickers: ^2.0.0`
+
+Your calls keep working. `TimeOfDay` now comes from `material_ui`, and text styles without a color follow the theme instead of being black. Details: [changelog](https://pub.dev/packages/persian_datetimepickers/changelog).
 
 ## Links
 
-[pub.dev](https://pub.dev/packages/persian_datetimepickers) · [GitHub](https://github.com/gabrimatic/persian_datetimepickers) · [Issues](https://github.com/gabrimatic/persian_datetimepickers/issues) · [More packages](https://pub.dev/publishers/gabrimatic.info/packages)
+[Example](https://github.com/gabrimatic/persian_datetimepickers/tree/master/example) · [API reference](https://pub.dev/documentation/persian_datetimepickers/latest/) · [Issues](https://github.com/gabrimatic/persian_datetimepickers/issues) · [More packages](https://pub.dev/publishers/gabrimatic.info/packages)
