@@ -57,7 +57,7 @@ class WheelRow extends StatelessWidget {
     final style = resolvePickerStyle(context, this.style);
     final itemExtent = NumberWheel.itemExtentOf(context);
     final selectedTextStyle =
-        (Theme.of(context).textTheme.headlineSmall ?? const TextStyle())
+        (pickerThemeOf(context).textTheme.headlineSmall ?? const TextStyle())
             .copyWith(color: style.color);
 
     return Directionality(
@@ -101,7 +101,6 @@ class WheelRow extends StatelessWidget {
                       column.maxValue,
                       column.step,
                       column.loop,
-                      itemExtent,
                     )),
                     label: column.label,
                     value: column.value,

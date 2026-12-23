@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../style/style.dart';
@@ -35,6 +36,13 @@ Future<T?> showPickerDialog<T extends Object>({
     previewText: previewText,
   );
 
+  // Read here, because the dialog opens outside of the pages of the app.
+  final font = DefaultTextStyle.of(context).style;
+  Widget build(BuildContext context) => Theme(
+    data: pickerThemeOf(context, font: font),
+    child: dialog,
+  );
+
   if (Localizations.of<MaterialLocalizations>(context, MaterialLocalizations) !=
       null) {
     return showDialog<T>(
@@ -42,13 +50,12 @@ Future<T?> showPickerDialog<T extends Object>({
       barrierDismissible: barrierDismissible,
       useRootNavigator: useRootNavigator,
       routeSettings: routeSettings,
-      builder: (context) => dialog,
+      builder: build,
     );
   }
 
   // The app is not a MaterialApp, for example a CupertinoApp, so the dialog
-  // brings the Material pieces it needs and keeps the font of the app.
-  final font = DefaultTextStyle.of(context).style;
+  // brings the Material texts it needs.
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
@@ -58,19 +65,30 @@ Future<T?> showPickerDialog<T extends Object>({
     routeSettings: routeSettings,
     pageBuilder: (context, _, _) => Localizations.override(
       context: context,
-      delegates: const [DefaultMaterialLocalizations.delegate],
-      child: Theme(
-        data: ThemeData(
-          brightness: MediaQuery.platformBrightnessOf(context),
-          fontFamily: font.fontFamily,
-          fontFamilyFallback: font.fontFamilyFallback,
-        ),
-        child: SafeArea(child: dialog),
-      ),
+      delegates: const [_MaterialTextsDelegate()],
+      child: SafeArea(child: Builder(builder: build)),
     ),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
   );
+}
+
+/// The English Material texts for every language. The dialog shows none of
+/// them, but its widgets ask for them, and the delegate of Flutter only
+/// supports English apps.
+class _MaterialTextsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _MaterialTextsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture(const DefaultMaterialLocalizations());
+
+  @override
+  bool shouldReload(_MaterialTextsDelegate old) => false;
 }
 
 class _PickerDialog<T extends Object> extends StatefulWidget {

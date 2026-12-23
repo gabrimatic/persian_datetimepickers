@@ -98,7 +98,7 @@ PersianDatePicker(
 )
 ```
 
-For a bottom sheet, put the widget into `showModalBottomSheet`.
+For a bottom sheet, put the widget into `showModalBottomSheet`. Set `isScrollControlled: true` there, so it also fits small screens with large text.
 
 ## Options
 
@@ -140,7 +140,7 @@ For the dialogs:
 
 ## Styling
 
-The pickers follow your app theme. Change the accent color or a text style with `PersianDateTimeStyle`. Text styles without a color stay readable in light and dark mode:
+The pickers follow your app theme, Material or Cupertino. Change the accent color or a text style with `PersianDateTimeStyle`. Text styles without a color stay readable in light and dark mode:
 
 ```dart
 await showPersianDatePicker(
@@ -154,15 +154,17 @@ await showPersianDatePicker(
 
 ## Keyboard
 
-On web and desktop, the first wheel is ready for the keyboard. Move between wheels with Tab or the left and right arrows:
+On web and desktop, a dialog opens with the first wheel ready for the keyboard. For the widgets, set `autofocus: true`.
 
 | Key | What it does |
 | --- | --- |
+| Left, Right, Tab | Another wheel |
 | Up, Down | One step |
 | Page Up, Page Down | Ten steps |
 | Home, End | First or last value |
 | Digits | Jumps to the number you type, in Latin, Persian, or Arabic digits |
-| Enter, Escape | Save, cancel |
+| Enter | Saves the dialog |
+| Escape | Closes the dialog, unless `barrierDismissible` is `false` |
 
 ## Formatting
 

@@ -7,7 +7,8 @@ New:
 - `minuteInterval` offers only every 5, 10, or 15 minutes.
 - `textDirection` sets the direction independent of the calendar, for a Gregorian picker in a Persian app.
 - `routeSettings` for the dialogs.
-- On web and desktop, the first wheel has the keyboard focus when a dialog opens, and Enter saves.
+- On web and desktop, the first wheel has the keyboard focus when a dialog opens. Left and Right move between the wheels, and Enter saves.
+- In a `CupertinoApp`, the pickers use its primary color and follow its dark mode.
 
 Fixed:
 
@@ -19,7 +20,11 @@ Fixed:
 - The time picker shows two digits, such as 16:05 instead of 16:5.
 - With large text on a phone in landscape, the selected row was hidden.
 - Screen readers announce the title of the dialog instead of "Alert", and no longer read every change twice.
-- In apps without a `MaterialApp`, the dialog keeps the font of the app.
+- Quick taps on a wheel were lost while it was still moving.
+- A wheel that moved there and back in one moment could show one number and save another.
+- With a screen reader on the web, the arrow keys could move another wheel than the one in focus.
+- The dialog threw in a `CupertinoApp` in any language but English, and keeps the font of the app now.
+- When a window changes its size, the wheel in focus keeps the focus.
 
 ## 2.0.0
 

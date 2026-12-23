@@ -82,6 +82,12 @@ class DateSelection {
   /// Whether the range leaves out no day of the selected month.
   bool get hasAllDays => minDay == 1 && maxDay == _daysInMonth(year, month);
 
+  /// Whether [other] has the same calendar and the same first and last day.
+  bool hasSameRange(DateSelection other) =>
+      isJalali == other.isJalali &&
+      first.compareTo(other.first) == 0 &&
+      last.compareTo(other.last) == 0;
+
   void _select(CalendarDate date) {
     _wanted = date;
     _selected = _clamp(date);

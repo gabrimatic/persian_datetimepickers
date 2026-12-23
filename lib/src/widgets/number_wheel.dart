@@ -8,9 +8,9 @@ import '../utils/digits.dart';
 
 /// A vertical wheel that picks an integer from [minValue] to [maxValue].
 ///
-/// The wheel reads [value], the range, [loop] and [itemExtent] once, when it is
-/// created. Give it a key made from them, so a change starts a new wheel at the
-/// right position.
+/// The wheel reads the position of [value], the range and [loop] once, when it
+/// is created. Give it a key made from the range and [loop], so a change starts
+/// a new wheel at the right position.
 class NumberWheel extends StatefulWidget {
   const NumberWheel({
     super.key,
@@ -78,7 +78,12 @@ class _NumberWheelState extends State<NumberWheel> {
   static const _scrollPause = Duration(milliseconds: 300);
 
   late final FixedExtentScrollController _controller =
-      FixedExtentScrollController(initialItem: _indexOf(widget.value));
+      FixedExtentScrollController(
+        initialItem: _indexOf(widget.value),
+        // A page with a PageStorageKey would restore its own scroll offset
+        // here, and with it a number that nobody picked.
+        keepScrollOffset: false,
+      );
   final _focusNode = FocusNode();
   bool _showFocus = false;
 
@@ -88,7 +93,12 @@ class _NumberWheelState extends State<NumberWheel> {
   /// tap keeps it, and a second key press counts from there.
   int? _target;
 
-  bool _movingAtPointerDown = false;
+  /// The value the parent knows. [NumberWheel.value] only follows with the next
+  /// frame, and the wheel can move there and back before that.
+  late int _reported = widget.value;
+
+  /// The row a tap counts from, or null when it only stops a spinning wheel.
+  int? _tapOrigin;
 
   double _scrolled = 0;
   Duration _scrolledAt = Duration.zero;
@@ -108,6 +118,21 @@ class _NumberWheelState extends State<NumberWheel> {
   int _indexOf(int value) => (value - widget.minValue) ~/ widget.step;
 
   @override
+  void didUpdateWidget(NumberWheel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _reported = widget.value;
+
+    // The scroll position is in pixels, so it has to follow the row height, or
+    // the wheel would show another number.
+    if (widget.itemExtent != oldWidget.itemExtent && _controller.hasClients) {
+      final position = _controller.position;
+      position.correctPixels(
+        position.pixels / oldWidget.itemExtent * widget.itemExtent,
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     _focusNode.dispose();
@@ -116,8 +141,9 @@ class _NumberWheelState extends State<NumberWheel> {
 
   void _report(int index) {
     final value = _valueAt(index);
-    if (value == widget.value) return;
+    if (value == _reported) return;
 
+    _reported = value;
     HapticFeedback.selectionClick();
     widget.onChanged(value);
   }
@@ -196,6 +222,11 @@ class _NumberWheelState extends State<NumberWheel> {
         _moveBy(-10);
       case LogicalKeyboardKey.pageDown:
         _moveBy(10);
+      // On the web, Flutter keeps these two for scrolling.
+      case LogicalKeyboardKey.arrowLeft:
+        _focusNode.focusInDirection(TraversalDirection.left);
+      case LogicalKeyboardKey.arrowRight:
+        _focusNode.focusInDirection(TraversalDirection.right);
       case LogicalKeyboardKey.home:
         _moveToValue(widget.minValue);
       case LogicalKeyboardKey.end:
@@ -213,6 +244,10 @@ class _NumberWheelState extends State<NumberWheel> {
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
+
+    // At the last number, the page around the wheel may scroll on.
+    final down = event.scrollDelta.dy > 0;
+    if (!_loop && _index == (down ? _count - 1 : 0)) return;
 
     GestureBinding.instance.pointerSignalResolver.register(event, (_) {
       final delta = event.scrollDelta.dy;
@@ -244,14 +279,26 @@ class _NumberWheelState extends State<NumberWheel> {
     });
   }
 
+  void _onPointerDown(PointerDownEvent event) {
+    final position = _controller.position;
+    final row = _controller.selectedItem;
+    final distance = (position.pixels - row * widget.itemExtent).abs();
+
+    // The last bit of settling counts as standing still, and a tap during the
+    // move of an earlier one counts from where that one goes.
+    final spins =
+        position.isScrollingNotifier.value && distance > widget.itemExtent / 8;
+    _tapOrigin = _target ?? (spins ? null : row);
+  }
+
   void _onTapUp(TapUpDetails details) {
     _focusNode.requestFocus();
 
-    // The tap only stopped a spinning wheel.
-    if (_movingAtPointerDown) return;
+    final origin = _tapOrigin;
+    if (origin == null) return;
 
     final row = details.localPosition.dy ~/ widget.itemExtent;
-    _moveBy(row - NumberWheel.visibleItems ~/ 2);
+    _moveTo(origin + row - NumberWheel.visibleItems ~/ 2);
   }
 
   @override
@@ -272,6 +319,11 @@ class _NumberWheelState extends State<NumberWheel> {
       increasedValue: canIncrease
           ? widget.formatNumber(_valueAt(index + 1))
           : null,
+      // Without these, a screen reader on the web cannot tell which wheel the
+      // arrow keys move.
+      focusable: true,
+      focused: _focusNode.hasFocus,
+      onFocus: _focusNode.requestFocus,
       onDecrease: canDecrease ? () => _moveBy(-1) : null,
       onIncrease: canIncrease ? () => _moveBy(1) : null,
       excludeSemantics: true,
@@ -283,6 +335,7 @@ class _NumberWheelState extends State<NumberWheel> {
           focusNode: _focusNode,
           autofocus: widget.autofocus,
           onShowFocusHighlight: (show) => setState(() => _showFocus = show),
+          onFocusChange: (_) => setState(() {}),
           child: GestureDetector(
             onTapUp: _onTapUp,
             child: SizedBox(
@@ -297,8 +350,7 @@ class _NumberWheelState extends State<NumberWheel> {
                   // below reacts to it.
                   Listener(
                     behavior: HitTestBehavior.translucent,
-                    onPointerDown: (_) => _movingAtPointerDown =
-                        _controller.position.isScrollingNotifier.value,
+                    onPointerDown: _onPointerDown,
                     onPointerSignal: _onPointerSignal,
                   ),
                 ],
@@ -311,6 +363,17 @@ class _NumberWheelState extends State<NumberWheel> {
   }
 
   Widget _buildWheel(BuildContext context) {
+    // An app bar above would take the wheel for the content of the page and
+    // change its color.
+    return NotificationListener<Notification>(
+      onNotification: (notification) =>
+          notification is ScrollNotification ||
+          notification is ScrollMetricsNotification,
+      child: _buildScrollView(context),
+    );
+  }
+
+  Widget _buildScrollView(BuildContext context) {
     return ScrollConfiguration(
       // Flutter leaves the mouse out of the drag devices, which would make the
       // wheel feel stuck on web and desktop.

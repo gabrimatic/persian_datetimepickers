@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Colors and text styles of the pickers.
@@ -70,6 +71,32 @@ class PersianDateTimeStyle {
   }
 }
 
+/// The theme for the pickers: the one of the app, or outside of a `MaterialApp`
+/// one that follows its Cupertino theme and the system.
+///
+/// [font] is the text style of the app, for a [context] that is not inside of
+/// its pages.
+ThemeData pickerThemeOf(BuildContext context, {TextStyle? font}) {
+  if (context.findAncestorWidgetOfExactType<Theme>() != null) {
+    return Theme.of(context);
+  }
+
+  final textStyle = font ?? DefaultTextStyle.of(context).style;
+  final theme = ThemeData(
+    brightness: CupertinoTheme.maybeBrightnessOf(context) ?? Brightness.light,
+    fontFamily: textStyle.fontFamily,
+    fontFamilyFallback: textStyle.fontFamilyFallback,
+  );
+  return theme.copyWith(
+    colorScheme: theme.colorScheme.copyWith(
+      secondary: CupertinoDynamicColor.resolve(
+        CupertinoTheme.of(context).primaryColor,
+        context,
+      ),
+    ),
+  );
+}
+
 /// Fills in what [style] leaves open from the ambient theme.
 ///
 /// Text styles without a color use the theme's on-surface color, and the save
@@ -78,7 +105,7 @@ PersianDateTimeStyle resolvePickerStyle(
   BuildContext context,
   PersianDateTimeStyle? style,
 ) {
-  final colorScheme = Theme.of(context).colorScheme;
+  final colorScheme = pickerThemeOf(context).colorScheme;
   final base = style ?? PersianDateTimeStyle();
   final accent = base._color ?? colorScheme.secondary;
 

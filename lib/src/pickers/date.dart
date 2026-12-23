@@ -101,6 +101,7 @@ Future<DateTime?> showPersianDatePicker({
   bool useRootNavigator = true,
   RouteSettings? routeSettings,
 }) async {
+  _checkMonthNames(monthNames);
   final initial = DateSelection(
     isJalali: isJalali,
     initialDate: initialDate,
@@ -139,6 +140,12 @@ Future<DateTime?> showPersianDatePicker({
       onSubmitted: onSubmitted,
     ),
   );
+}
+
+void _checkMonthNames(List<String>? monthNames) {
+  if (monthNames != null && monthNames.length != 12) {
+    throw ArgumentError.value(monthNames, 'monthNames', 'must have 12 names');
+  }
 }
 
 /// The date wheels of [showPersianDatePicker], to place inside a page, a form
@@ -239,14 +246,13 @@ class _PersianDatePickerState extends State<PersianDatePicker> {
   @override
   void didUpdateWidget(PersianDatePicker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isJalali == oldWidget.isJalali &&
-        widget.firstDate == oldWidget.firstDate &&
-        widget.lastDate == oldWidget.lastDate) {
-      return;
-    }
-
     final before = _selection.dateTime;
-    _selection = _createSelection(before);
+    final next = _createSelection(before);
+    // Compared by day, because a limit such as DateTime.now() is another moment
+    // in every build.
+    if (next.hasSameRange(_selection)) return;
+
+    _selection = next;
     final after = _selection.dateTime;
     if (after != before) {
       // The parent is building right now, so it cannot take the news yet.
@@ -265,14 +271,15 @@ class _PersianDatePickerState extends State<PersianDatePicker> {
   Widget build(BuildContext context) {
     final isJalali = widget.isJalali;
     final monthNames = widget.monthNames;
-    if (monthNames != null && monthNames.length != 12) {
-      throw ArgumentError.value(monthNames, 'monthNames', 'must have 12 names');
-    }
+    _checkMonthNames(monthNames);
 
     String formatNumber(int value) =>
         formatDigits('$value', persian: widget.persianDigits);
 
     return WheelRow(
+      // Both calendars have months from 1 to 12, so the wheels would stay on the
+      // numbers of the other one.
+      key: ValueKey(isJalali),
       style: widget.persianDateTimeStyle,
       separator: '/',
       textDirection:
